@@ -27,7 +27,8 @@ def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
     if clear:r.RimeClearComposition(session)
     text=''
     for ch in keys:
-        k,m={'!':(106,4),'@':(59,4),'_':(0xff54,0),'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\r':(0xff0d,0),'\x1b':(0xff1b,0)}.get(ch,(ord(ch),int(ch.isupper())))
+        # In test sequences, ` represents Ctrl+backslash, not a literal grave.
+        k,m={'`':(92,4),'!':(106,4),'@':(59,4),'_':(0xff54,0),'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\r':(0xff0d,0),'\x1b':(0xff1b,0)}.get(ch,(ord(ch),int(ch.isupper())))
         if uppercase and ch.isupper():k,m=uppercase(ch)
         r.RimeProcessKey(session,k,m);co=Commit(c.sizeof(Commit)-4)
         if r.RimeGetCommit(session,c.byref(co)):
@@ -38,6 +39,9 @@ def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
 def check_shared_mode():
     normal=b'mortis_ziranma_huishou_normal'
     r.RimeGetOption.restype=c.c_bool
+    for key,mask in [('`',0),('`',8),('\\',0),('\\',4|8),('\\',4|1),('\\',4|(1<<30))]:
+        r.RimeProcessKey(sid,ord(key),mask)
+        assert not r.RimeGetOption(sid,normal),(key,mask)
     other=V(r.RimeCreateSession());assert other.value
     new=None
     try:
@@ -209,9 +213,9 @@ try:
                 assert send(k)[2][0]==first
         assert send('hlke=_@')[2][0]=='海客'
         assert send('hlke@')[2][0]=='好了'
-        assert send('jsji\\')[1]=='jsji3'
+        assert send('jsji/')[1]=='jsji3'
         # A tone locks the shortest reading, even with a longer word highlighted.
-        assert send('jsji_\\')==send('jsji\\')
+        assert send('jsji_/')==send('jsji/')
         original=send('xn')
         assert len(original[2][0])==2
         single=send("xn'")
@@ -223,7 +227,8 @@ try:
         third=send('hk/')
         assert third[:2]==('','hk3') and third[2][0]=='好'
         assert send('\b',clear=False)==hk
-        assert send('hk\\')==send('hk8')==send('hk//')==third
+        assert send('hk\\')[1]!='hk3'
+        assert send('hk8')==send('hk//')==third
         assert send('hk/ ')==('好','',[])
         assert send('hlke/,')==send('hlke80')
         # Shift+uppercase, uppercase alone and Shift+lowercase must agree.
@@ -239,9 +244,9 @@ try:
         assert send('hlkeET ')==('好了','',[])
         assert send('nhmika//,')==send('nhmika880')
         assert send('/')[2][0]=='、'
-        for k,display,w in [("h'",'h1','花'),('bu\\','bu3','补'),("hxl;",'hxl2','还行'),
+        for k,display,w in [("h'",'h1','花'),('bu/','bu3','补'),("hxl;",'hxl2','还行'),
                             ("vgs'",'vgs1','中国'),('jsjir.','jsjir4','计算机'),
-                            ("jsjir..'",'jsjir441','计算机'),("zrmij.;\\",'zrmij423','自然码')]:
+                            ("jsjir..'",'jsjir441','计算机'),("zrmij.;/",'zrmij423','自然码')]:
             text,pre,options=send(k)
             assert not text and pre==display and w in options,(k,pre,options)
             while options:
@@ -250,12 +255,12 @@ try:
                 page=send('=',clear=False,quiet=True)[2]
                 if page==options: break
                 options=page
-        assert send("jsjir..'\\")==send('jsjir996')
+        assert send("jsjir..'/")==send('jsjir996')
         assert send("jsjir..'n")[:2]==('计算机','n')
-        for k,display,w in [("hxly;;",'hxly22','还行'),('buuh\\.','buuh34','补上'),
-                            ("jsjiri..'",'jsjiri441','计算机'),("zrmija.;\\",'zrmija423','自然码'),
-                            ('wmof\\,','wmof35','我们'),('nhmika\\\\,','nhmika335','你好吗'),
-                            ("uuii\\'",'uuii31','史诗'),("vsgo6;",'vsgo12','中国')]:
+        for k,display,w in [("hxly;;",'hxly22','还行'),('buuh/.','buuh34','补上'),
+                            ("jsjiri..'",'jsjiri441','计算机'),("zrmija.;/",'zrmija423','自然码'),
+                            ('wmof/,','wmof35','我们'),('nhmika//,','nhmika335','你好吗'),
+                            ("uuii/'",'uuii31','史诗'),("vsgo6;",'vsgo12','中国')]:
             text,pre,options=send(k)
             assert not text and pre==display and options[0]==w,(k,pre,options)
             lengths=list(map(len,options))
@@ -270,7 +275,7 @@ try:
         assert send("vgso';")==send('vgso67')
         assert send('hxly;;')==send('hxly77')
         assert send('hxly;;n')[:2]==('还行','n')
-        assert send('gl\\ ')[0]=='改'
+        assert send('gl/ ')[0]=='改'
         r.RimeClearComposition(sid)
         assert not r.RimeProcessKey(sid,ord(';'),0)  # no semicolon mapping in the test preset
         assert send(',')[0]=='，'

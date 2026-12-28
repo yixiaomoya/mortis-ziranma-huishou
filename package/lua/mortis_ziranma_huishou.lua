@@ -113,7 +113,7 @@ end
 local tr={['6']='1',['7']='2',['8']='3',['9']='4',['0']='5'}
 -- Keep canonical suffixes for existing pins and the speller. Weasel sends
 -- the physical ASCII keys, before Chinese punctuation conversion.
-local tone_keys={[39]='6',[59]='7',[47]='8',[92]='8',[46]='9',[44]='0'}
+local tone_keys={[39]='6',[59]='7',[47]='8',[46]='9',[44]='0'}
 for digit in pairs(tr) do tone_keys[string.byte(digit)]=digit end
 -- Virtual keyboards may send uppercase alone or Shift with either case.
 local aliases={Q=string.byte('6'),W=string.byte('7'),E=string.byte('8'),
@@ -664,7 +664,10 @@ function M.P.func(key,env)
     or (s=='' and not (code>=97 and code<=122)) then forget(ctx) end
   if ctx:get_option('ascii_mode') or key:alt() or key:super() then return 2 end
   if key:ctrl() then
-    if code==106 and s=='' and can_learn(ctx) then
+    if code==92 and not key:shift() then -- Ctrl + backslash
+      ctx:set_option(mode_key,not ctx:get_option(mode_key))
+      return 1
+    elseif code==106 and s=='' and can_learn(ctx) then
       local a,b=env.recent[1],env.recent[2]
       if a and b and #(a.t..b.t)<=16 then
         local args=a.d..b.d..' '..a.t..b.t..' '..a.w..b.w
@@ -680,10 +683,6 @@ function M.P.func(key,env)
     return 2
   end
   local normal=ctx:get_option(mode_key)
-  if code==96 then
-    ctx:set_option(mode_key,not normal)
-    return 1
-  end
   if not s:match('^[a-z]+[67890]*$') then return 2 end
   local shift=key:shift()
   if (code>=65 and code<=90) or (shift and code>=97 and code<=122) then
