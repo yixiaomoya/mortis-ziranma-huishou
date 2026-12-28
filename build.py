@@ -93,6 +93,8 @@ model.extend('!V '+w for w in sorted(verbs) if w in freq)
 print('model rows:',len(model))
 print(len(freq),len(rows),fin)
 schema=(out/'mortis_ziranma_huishou.schema.yaml').read_text('utf8')
+from build_layout import generate
+generate(out)
 match=re.search(r'''^  version:[ \t]*['"]?(\d+\.\d+\.\d+)['"]?[ \t]*$''',schema,re.M)
 if not match: raise ValueError('方案缺少 x.y.z 格式的版本号')
 archive=here/f'墨然码-{match[1]}.zip'
@@ -106,6 +108,7 @@ for name in notices:
 with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=9) as z:
     for name in ('README.md',*notices,
                  'mortis_ziranma_huishou.schema.yaml','mortis_ziranma_huishou.lex',
-                 'lua/mortis_ziranma_huishou.lua'):
+                 'lua/mortis_ziranma_huishou.lua','icons/mortis_mo.ico',
+                 'layouts/README.md','mortis_ziranma_huishou_vertical.schema.yaml'):
         z.write(out/name,name)
 print(archive)

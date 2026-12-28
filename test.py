@@ -4,10 +4,10 @@ base=Path(__file__).resolve().parent
 test=Path(tempfile.mkdtemp(prefix='mortis_ziranma_huishou_')) if not sys.argv[1:] else base/sys.argv[1]
 print('cwd',test.name,flush=True)
 source=Path(os.getenv('MORTIS_SOURCE',base/'package'))
-for name in ('mortis_ziranma_huishou.schema.yaml','mortis_ziranma_huishou.lex','lua/mortis_ziranma_huishou.lua'):
+for name in ('mortis_ziranma_huishou.schema.yaml','mortis_ziranma_huishou_vertical.schema.yaml','mortis_ziranma_huishou.lex','lua/mortis_ziranma_huishou.lua','icons/mortis_mo.ico'):
     (test/name).parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(source/name,test/name)
-(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: mortis_ziranma_huishou\nswitcher:\n  hotkeys: [F4]\n  fold_options: false\npunctuator:\n  half_shape:\n    ",": "，"\n    "/": ["、", "/", "／", "÷"]\n',encoding='utf8')
+(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: mortis_ziranma_huishou\n  - schema: mortis_ziranma_huishou_vertical\nswitcher:\n  hotkeys: [F4]\n  fold_options: false\npunctuator:\n  half_shape:\n    ",": "，"\n    "/": ["、", "/", "／", "÷"]\n',encoding='utf8')
 os.chdir(test)
 r=c.CDLL(str(os.getenv('RIME_DLL',base/'runtime/dist/lib/rime.dll')))
 S=c.c_char_p;I=c.c_int;V=c.c_void_p
@@ -17,11 +17,22 @@ class Context(c.Structure):_fields_=[('sz',I)]+[(k,I) for k in 'abcd']+[('pre',S
 class Commit(c.Structure):_fields_=[('sz',I),('text',S)]
 t=Traits(c.sizeof(Traits)-4,bytes(test),bytes(test),b'Test',b'test',b'1',b'rime.test',None,2,b'')
 r.RimeSetup(c.byref(t));r.RimeInitialize(c.byref(t));r.RimeStartMaintenance(1);r.RimeJoinMaintenanceThread()
+compiled_path=next((test/folder/'mortis_ziranma_huishou.schema.yaml' for folder in ('test','build') if (test/folder/'mortis_ziranma_huishou.schema.yaml').is_file()),None)
+assert compiled_path is not None, 'No compiled schema in test or build'
+compiled=compiled_path.read_text('utf8')
+assert 'icons/mortis_mo.ico' in compiled and 'mortis_ink' in compiled
+assert 'type: horizontal' in compiled and 'inline_preedit: false' in compiled
+vertical=compiled_path.with_name('mortis_ziranma_huishou_vertical.schema.yaml').read_text('utf8')
+assert 'type: vertical' in vertical and 'horizontal: false' in vertical and 'candidate_spacing: 8' in vertical
+assert (test/'icons/mortis_mo.ico').read_bytes()[:4]==b'\x00\x00\x01\x00'
+print('Scheme style and icon PASS',flush=True)
 r.RimeCreateSession.restype=V;sid=V(r.RimeCreateSession());assert sid.value
-def view(session=sid):
+def view(session=sid,raw=False):
     ctx=Context(c.sizeof(Context)-4);words=[];pre=''
     if r.RimeGetContext(session,c.byref(ctx)):
         pre=(ctx.pre or b'').decode();words=[ctx.cands[i].text.decode() for i in range(ctx.n)];r.RimeFreeContext(c.byref(ctx))
+    if not raw:
+        pre=pre.partition(' · ')[0].replace('〔','').replace('〕','')
     return pre,words
 def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
     if clear:r.RimeClearComposition(session)
@@ -36,6 +47,41 @@ def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
     pre,w=view(session)
     if not quiet:print(keys,repr(text),pre,w,flush=True)
     return text,pre,w
+def check_preedit():
+    for keys,shown in [('jsj','〔jsj〕 · 声母'),('jsji','jsj〔i〕 · 补韵'),
+                       ('jsjiri','jsj〔iri〕 · 补韵'),('jsjiri996','jsjiri〔441〕 · 补调'),
+                       ('mrmoja~','  〔mo rj〕 ma 分段 1/3'),('mrmoja~==','  〔mo〕 rj ma 分段 1/3'),
+                       ('`nihk','ni〔hk〕 · 双拼')]:
+        assert not send(keys,quiet=True)[0]
+        actual=view(raw=True)[0]
+        assert actual==shown,(keys,shown,actual)
+    send('`',quiet=True)
+    print('Preedit PASS',flush=True)
+def switch_layout(vertical):
+    r.RimeClearComposition(sid)
+    assert r.RimeProcessKey(sid,0xffc1,0)
+    label='墨然回首·'+('竖排' if vertical else '横排')
+    target=b'mortis_ziranma_huishou'+(b'_vertical' if vertical else b'')
+    for _ in range(4):
+        menu=view()[1]
+        print('F4 layout',menu,flush=True)
+        if label in menu:break
+        assert r.RimeProcessKey(sid,0xff56,0)
+    assert label in menu,menu
+    assert r.RimeProcessKey(sid,ord('1')+menu.index(label),0)
+    schema=c.create_string_buffer(128)
+    assert r.RimeGetCurrentSchema(sid,schema,len(schema)) and schema.value==target,schema.value
+    assert not view()[0]
+def check_layouts():
+    original=send('mrm',quiet=True)
+    switch_layout(True)
+    assert send('mrm',quiet=True)==original
+    assert send('=',False,True)[2]!=original[2]
+    assert send('-',False,True)==original
+    check_preedit()
+    switch_layout(False)
+    assert send('mrm',quiet=True)==original
+    print('F4 horizontal / vertical PASS',flush=True)
 def check_shared_mode():
     normal=b'mortis_ziranma_huishou_normal'
     r.RimeGetOption.restype=c.c_bool
@@ -153,6 +199,59 @@ def counts():
                 _,key,n,_=line.split()
                 out[key]=int(n)
     return out
+def check_rare_context(context,private):
+    # Establish a real frequency preference contrary to the continuation.
+    assert send(find_word('huvb','挥手'),clear=False)==('挥手','',[])
+    original=send('huvb')[2]
+    assert original[:2]==['挥手','回首'],original
+    def after_moran():
+        assert send(find_word('mroj','蓦然'),clear=False)==('蓦然','',[])
+        return send('huvb',clear=False)[2]
+    ranked=['回首','挥手']+original[2:]
+    assert after_moran()==ranked
+    assert send('\x1bhuvb',clear=False)[2]==original
+    for opt,off in ((context,0),(private,1)):
+        r.RimeClearComposition(sid)
+        r.RimeSetOption(sid,opt,off)
+        assert after_moran()==original
+        r.RimeSetOption(sid,opt,1-off)
+    assert send('huvb@')[2][0]=='挥手'
+    assert after_moran()[0]=='挥手'
+    send('@',clear=False)  # unpin
+    assert after_moran()==ranked
+    assert send(' ',clear=False)==('回首','',[])
+    print('Rare context PASS',flush=True)
+def check_learned_segment(words_file,private):
+    # 墨然码 was just learned. Its prefix is a segment, not a new word.
+    before=counts(),words_file.read_bytes()
+    assert '墨然' not in send('mroj')[2]
+    r.RimeSetOption(sid,private,1)
+    assert '墨然' not in send('mrhuojvb~')[2]
+    r.RimeSetOption(sid,private,0)
+    _,pre,filtered=send('mrhuojvb~Q')  # mo1 excludes 墨 (mo4)
+    assert 'mo1 ' in pre and filtered and '墨然' not in filtered
+    for keys in ('`morjhvubL','`mrhuojvb~'):
+        menu=send(keys)
+        assert menu[2][0]=='墨然' and menu[2].count('墨然')==1,menu
+        assert select_part('墨然')[1]=='墨然  hv ub 分段 3/4'
+        assert send('\b',clear=False)==menu
+    assert (counts(),words_file.read_bytes())==before
+    select_part('墨然')
+    finish_part('回首','墨然回首')
+    rows=words_file.read_text('utf8').splitlines()
+    assert 'W morjhvub 4223 墨然回首' in rows,rows
+    assert not any(row.endswith(' 墨然') for row in rows)
+    assert counts()['morjhvub4223墨然回首']==1 and 'morj42墨然' not in counts()
+    assert send('mrhuojvb')[2][0]=='墨然回首'
+    switch_layout(True)
+    assert send('mrm')[2][0]=='墨然码' and send('mrhuojvb')[2][0]=='墨然回首'
+    old=counts()['morjhvub4223墨然回首']
+    assert send('mrhuojvb ')[0]=='墨然回首'
+    switch_layout(False)
+    assert send('mrhuojvb')[2][0]=='墨然回首' and counts()['morjhvub4223墨然回首']==old+1
+    assert not list(test.glob('mortis_ziranma_huishou_vertical.*txt'))
+    print('F4 shared learning PASS',flush=True)
+    print('Learned segment PASS',flush=True)
 try:
     schema=c.create_string_buffer(128)
     assert r.RimeGetCurrentSchema(sid,schema,len(schema)) and schema.value==b'mortis_ziranma_huishou'
@@ -160,6 +259,8 @@ try:
         for i,key in enumerate(os.environ['PROBE']):send(key,clear=i==0)
         sys.exit(0)
     if len(sys.argv)==1:
+        check_layouts()
+        check_preedit()
         check_shared_mode()
         check_segments()
         for k,n in zip(('h','hx','hxl','hxly','jsjir','jsjiri'),(1,2,3,2,3,3)):
@@ -454,6 +555,12 @@ try:
         assert select_part('然')[1].startswith('墨然  ma3')
         assert send('\x1b',clear=False)==('','',[])
         assert history()==before
+        # Neither canceling nor confirming in private mode teaches a prefix.
+        assert '墨然' not in send('mrhuojvb~')[2]
+        r.RimeSetOption(sid,private,1)
+        send('mrmoja~');select_part('墨');select_part('然');finish_part('码','墨然码')
+        r.RimeSetOption(sid,private,0)
+        assert history()==before and '墨然' not in send('mrhuojvb~')[2]
         send('mrm\toja');select_part('墨');select_part('然')
         assert send('\b',clear=False)[1].startswith('墨  rj')
         select_part('然')
@@ -464,6 +571,8 @@ try:
         assert send('mrm')[2][0]=='墨然码'
         assert send('`morjma')[2][0]=='墨然码'
         assert send('`')==('','',[])
+        check_rare_context(context,private)
+        check_learned_segment(words_file,private)
         before=history()
         assert '锁3字' in send('dbi\tauu')[1]
         send('\t',clear=False);select_part('打');select_part('不')

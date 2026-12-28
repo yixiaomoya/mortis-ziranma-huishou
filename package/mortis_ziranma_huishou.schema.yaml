@@ -1,8 +1,9 @@
 schema:
   schema_id: mortis_ziranma_huishou
-  name: 墨然回首
-  version: '0.1.16'
+  name: 墨然回首·横排
+  version: '0.1.20'
   description: 墨提斯·自然码·回首（Mortis·自然码·回首）
+  icon: icons/mortis_mo.ico
 switches:
   - name: ascii_mode
     reset: 0
@@ -27,6 +28,57 @@ speller:
   initials: abcdefghijklmnopqrstuvwxyz
 menu:
   page_size: 5
+# 小狼毫的方案局部样式，不覆盖其他方案的 weasel 配置。
+style:
+  color_scheme: mortis_ink
+  color_scheme_dark: mortis_ink
+  font_face: 'Segoe UI:0020:007F, SimSun, Microsoft YaHei UI'
+  font_point: 16
+  label_font_face: 'Segoe UI'
+  label_font_point: 10
+  label_format: '%s'
+  comment_font_face: 'Segoe UI, Microsoft YaHei UI'
+  comment_font_point: 10
+  inline_preedit: false
+  preedit_type: composition
+  horizontal: true
+  layout:
+    type: horizontal
+    align_type: center
+    min_width: 0
+    max_width: 880
+    min_height: 0
+    border: 1
+    margin_x: 14
+    margin_y: 10
+    spacing: 8
+    candidate_spacing: 21
+    hilite_spacing: 5
+    hilite_padding_x: 3
+    hilite_padding_y: 2
+    corner_radius: 4
+    hilited_corner_radius: 0
+    shadow_radius: 0
+    shadow_offset_x: 0
+    shadow_offset_y: 0
+preset_color_schemes:
+  mortis_ink:
+    name: 墨然 · 回首
+    color_format: argb
+    back_color: 0xFAF9F6
+    border_color: 0xDEDCD6
+    text_color: 0x666866
+    # 预编辑用〔〕定位当前编码，避免将整段误染为朱红。
+    hilited_text_color: 0x666866
+    hilited_back_color: 0xFAF9F6
+    candidate_text_color: 0x1E201F
+    candidate_back_color: 0xFAF9F6
+    hilited_candidate_text_color: 0xBB3928
+    hilited_candidate_back_color: 0xFAF9F6
+    label_color: 0x949591
+    hilited_label_color: 0xBB3928
+    comment_text_color: 0x777973
+    hilited_comment_text_color: 0x777973
 key_binder:
   bindings:
     - { when: has_menu, accept: minus, send: Page_Up }

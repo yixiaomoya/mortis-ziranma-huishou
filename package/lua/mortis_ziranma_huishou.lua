@@ -1,13 +1,14 @@
--- 墨然回首 0.1.15 | 墨提斯·自然码·回首（Mortis·自然码·回首）
+-- 墨然回首 0.1.20 | 墨提斯·自然码·回首（Mortis·自然码·回首）
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
+-- Both F4 entries intentionally use the original dictionary and history keys.
 local id='mortis_ziranma_huishou'
 local mode_key=id..'_normal'
 local root=rime_api.get_user_data_dir()..'/'..id..'.'
 local index={R={},D={}}
 local bigram,verbs,syllables={},{},{}
 local extra,used,pins,cache,parts={},{},{},{},{}
-local words={}
+local words,split_hints={},{}
 local defaults={vg='中国',nh='你好',wm='我们',jsj='计算机',rgvn='人工智能',zrm='自然码',urf='输入法',vgso='中国'}
 local function lines(s,fn)
   local f=io.open(root..s,'r'); if not f then return end
@@ -25,13 +26,23 @@ local function add_rows(d,t,w)
   local rev=s..r;local tail=' '..d..' '..t..' 300 '..w
   extra[rev..' R'..tail]=n
   if rev~=d then extra[d..' D'..tail]=n end
+  -- Rebuild picker-only hints from confirmed user words, never from raw input.
+  -- Allow 2+1 for triples; otherwise leave at least two syllables to the right.
+  if n<3 then return end
+  local longest=n>=5 and 3 or 2
+  for i=2,longest do
+    local key=s:sub(1,i)..r:sub(1,i)
+    local hints=split_hints[key] or {}
+    hints[#hints+1]={d=d:sub(1,2*i),t=t:sub(1,i),w=w:sub(1,utf8.offset(w,i+1)-1),parent=d..t..w}
+    split_hints[key]=hints
+  end
 end
 local function add_word(line)
   local d,t,w=line:match('^W (%a+) (%d+) (%S+)$')
   if d and utf8.len(w)==#t then add_rows(d,t,w) end
 end
 local function rebuild_extra()
-  extra={}
+  extra,split_hints={},{}
   for row in pairs(words) do add_word(row) end
 end
 local function apply(line)
@@ -69,7 +80,7 @@ end
 -- Context properties carry a dictionary index, never a user's text.
 local prefix_id,continuations={},{}
 local function index_pair(w,n,f)
-  if f<10 or #w~=3*n then return end
+  if f<3 or #w~=3*n then return end
   for i=math.max(2,n-3),math.min(3,n-2) do
     local prefix,tail=w:sub(1,3*i),w:sub(3*i+1)
     local slot=prefix_id[prefix] or (#continuations+1)
@@ -329,10 +340,11 @@ local function candidate_comment(x)
 end
 local context_key=id..'_context'
 local previous_key=id..'_pair'
+local function can_learn(ctx)
+  return not ctx:get_option(id..'_private') and not ctx:get_option('private_mode') and not ctx:get_option('_no_learning')
+end
 local function enabled(ctx)
-  return ctx:get_option(context_key) and not ctx:get_option(id..'_private')
-    and not ctx:get_option('ascii_mode') and not ctx:get_option('_no_learning')
-    and not ctx:get_option('private_mode')
+  return ctx:get_option(context_key) and not ctx:get_option('ascii_mode') and can_learn(ctx)
 end
 local function forget(ctx)
   if (ctx:get_property(previous_key) or '')~='' then ctx:set_property(previous_key,'') end
@@ -373,9 +385,11 @@ end
 -- The processor and translator share only the current Rime context. A lock
 -- stores initials, while a picker is bound to an exact code and mode.
 local lock_key,pick_key=id..'_initials',id..'_pick'
+local final_key=id..'_last_final'
 local function reset_edit(ctx)
   if (ctx:get_property(lock_key) or '')~='' then ctx:set_property(lock_key,'') end
   if (ctx:get_property(pick_key) or '')~='' then ctx:set_property(pick_key,'') end
+  if (ctx:get_property(final_key) or '')~='' then ctx:set_property(final_key,'') end
 end
 local function lock_size(ctx,input)
   local stem=ctx:get_property(lock_key) or ''
@@ -423,7 +437,7 @@ local function show_pick(ctx,p)
 end
 -- Slice by syllable, not by raw key position: in 回首 the finals are
 -- separated from their initials. Missing finals always form a suffix.
-local function segment_list(p,n)
+local function segment_list(p,n,allow_hints)
   local first=#p.t+1
   local s,r='',''
   for i=first,first+n-1 do
@@ -451,31 +465,89 @@ local function segment_list(p,n)
   matches('R',n,s..r,tone,function(x) words[#words+1]=x end)
   table.sort(words,better)
   for _,x in ipairs(words) do append(x) end
+  -- Only fill a missing first segment on exact finals. Keep all existing
+  -- readings in order and offer at most one new hint per prefix length.
+  local hints=allow_hints and first==1 and #r==n and split_hints[s..r]
+  if hints then
+    local best
+    for _,x in ipairs(hints) do
+      if x.t:sub(1,#tone)==tone and not seen[x.w..x.d..x.t] then
+        local hint={w=x.w,d=x.d,t=x.t,score=used[x.parent] or 0}
+        if not best or better(hint,best) then best=hint end
+      end
+    end
+    if best then table.insert(result,1,best) end
+  end
   if remainder then combine(s,r,tone,append,p.normal) end
   return result
 end
-local function emit_segments(p,seg,preedit)
+-- The Rime preedit selection always starts at the beginning of a segment.
+-- Mark the active run in its display string only. Never change raw input,
+-- candidate text or the comment parsed by choose_part.
+local function marked(s,first,last)
+  return s:sub(1,first-1)..'〔'..s:sub(first,last)..'〕'..s:sub(last+1)
+end
+local function phase_display(input,normal,locked,final_last)
+  local code,digits=input:match('^(%a+)(%d*)$')
+  local tones=digits:gsub('.',tr)
+  local suffix=locked and (' 锁'..locked..'字') or ''
+  local cache={}
+  return function(x)
+    -- An ambiguous abbreviation can change reading as the highlight moves.
+    local n=#x.t
+    local key=(normal or x.direct) and 0 or n
+    if cache[key] then return cache[key] end
+    local text,phase
+    if tones~='' and not final_last then
+      text,phase=code..'〔'..tones..'〕','补调'
+    elseif key==0 then
+      text,phase=marked(code,2*n-1,#code),'双拼'
+    elseif #code>n then
+      text,phase=marked(code,n+1,#code)..tones,'补韵'
+    else
+      text,phase='〔'..code..'〕','声母'
+    end
+    cache[key]=text..suffix..' · '..phase
+    return cache[key]
+  end
+end
+local function segment_display(p,width,raw)
+  local first,total=#p.t+1,#p.codes
+  local suffix=' 分段 '..first..'/'..total
+  if raw then
+    -- Implicit segmentation (paging past whole words) retains raw key order.
+    -- In 回首 the first segment's finals are not adjacent to its initials.
+    local len=p.normal and math.min(#raw,width*2) or width
+    return marked(raw,1,len)..suffix
+  end
+  local display={}
+  for j=first,total do display[#display+1]=p.codes[j]..p.filter:sub(j,j) end
+  display[1]='〔'..display[1];display[width]=display[width]..'〕'
+  return p.w..'  '..table.concat(display,' ')..suffix
+end
+local function emit_segments(p,seg,raw,ctx)
   -- Tab skips the original whole-word list. After a selection try the
   -- entire remainder again, then all shorter prefixes in descending order.
   local longest=#p.codes-math.max(1,#p.t)
+  local allow_hints=can_learn(ctx)
   for n=longest,1,-1 do
     if p.normal or p.locked or candidate_length(n) then
-      for _,x in ipairs(segment_list(p,n)) do
+      local list=segment_list(p,n,allow_hints)
+      local preedit=#list>0 and segment_display(p,n,raw)
+      for _,x in ipairs(list) do
         local c=Candidate(id..'_part',seg.start,seg._end,x.w,x.d..' '..x.t)
         c.preedit=preedit;yield(c)
       end
     end
   end
 end
-local function pick_menu(p,seg)
+local function pick_menu(p,seg,ctx)
   local i=#p.t+1;local n=#p.codes
   if i>n then
     -- Supply the assembled word to Rime's commit notifier on the same key.
     yield(Candidate(id..'_word',seg.start,seg._end,p.w,''));return
   end
-  local display={}
-  for j=i,n do display[#display+1]=p.codes[j]..p.filter:sub(j,j) end
-  emit_segments(p,seg,p.w..'  '..table.concat(display,' ')..' 分段 '..i..'/'..n)
+  emit_segments(p,seg,nil,ctx)
 end
 local page_size=5 -- schema menu and 1–5 selection keys
 function M.T.init(env) load() end
@@ -484,27 +556,29 @@ function M.T.func(input,seg,env)
   local ctx=env.engine.context
   local normal=ctx:get_option(mode_key)
   local p=picker(ctx,input,normal)
-  if p then pick_menu(p,seg);return end
+  if p then pick_menu(p,seg,ctx);return end
   local locked=lock_size(ctx,input)
   local v=lookup(input,normal,locked)
   local head=ranked_head(ctx,v.list)
-  local preedit=input:gsub('%d',tr)
-  if locked then preedit=preedit..' 锁'..locked..'字' end
+  -- GetPreedit appends the unprocessed suffix after the caret. Leave it
+  -- contiguous while editing in the middle; restore hints at the end.
+  local display=v.valid and ctx.caret_pos==#ctx.input and
+      phase_display(input,normal,locked,locked and ctx:get_property(final_key)==input)
   for k,item in ipairs(v.list) do
     local x=(head and head[k]) or item
     local c=Candidate(id,seg.start,seg._end,x.w,candidate_comment(x))
-    c.preedit=preedit;yield(c)
+    c.preedit=display and display(x) or input:gsub('%d',tr);yield(c)
   end
   -- An unlocked abbreviation can still denote several lengths. Only split
   -- it automatically once the preferred 回首 reading is complete.
   local first=v.list[1]
   if normal or locked or (first and first.full and not first.direct) then
     local start=reading(input,normal,locked)
-    if start then emit_segments(start,seg,preedit..' 分段 1/'..#start.codes) end
+    if start then
+      local raw=input:gsub('%d',tr)..(locked and (' 锁'..locked..'字') or '')
+      emit_segments(start,seg,raw,ctx)
+    end
   end
-end
-local function can_learn(ctx)
-  return not ctx:get_option(id..'_private') and not ctx:get_option('private_mode') and not ctx:get_option('_no_learning')
 end
 local function learn(ctx,env,x)
   local slot=prefix_id[x.w]
@@ -535,7 +609,9 @@ function M.P.init(env)
   sessions[env]=true
   env.engine.context:set_option(mode_key,shared_normal)
   env.edit=env.engine.context.update_notifier:connect(function(ctx)
-    if ctx.input=='' then reset_edit(ctx) end
+    if ctx.input=='' then reset_edit(ctx);return end
+    local last=ctx:get_property(final_key) or ''
+    if last~='' and last~=ctx.input then ctx:set_property(final_key,'') end
   end)
   env.options=env.engine.context.option_update_notifier:connect(function(ctx,name)
     if name==context_key or name==mode_key or name==id..'_private'
@@ -723,7 +799,12 @@ function M.P.func(key,env)
       if #letters>=2*locked then return 1 end
       if digits~='' then
         local updated=letters..ch..digits
-        if reading(updated,false,locked) then ctx.input=updated;ctx.caret_pos=#updated end
+        if reading(updated,false,locked) then
+          -- A locked final is inserted *before* the existing tone suffix.
+          -- Keep this display hint local to this exact composition only.
+          ctx:set_property(final_key,updated)
+          ctx.input=updated;ctx.caret_pos=#updated
+        end
         return 1
       end
       return 2

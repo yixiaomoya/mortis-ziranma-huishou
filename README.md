@@ -1,14 +1,16 @@
-# 墨然码 0.1.16｜方案介绍
+# 墨然码 0.1.20｜方案介绍
 
 **墨提斯·自然码·回首**（Mortis·自然码·回首）简称 **墨然码** 或 **墨然回首**，是基于 Rime 的双模式渐进式纯音码。
 
 **作者：逸筱墨** · QQ：2968562011 · 自有代码及文档采用 [MIT License](LICENSE)
 
-**[下载 v0.1.16 试用版](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.16/mortis-ziranma-huishou-0.1.16.zip)** · [安装](#安装) · [使用与升级说明](package/README.md) · [历次发布](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases) · [来源与第三方许可](package/SOURCES.md)
+**[下载试用版](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases)** · [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md)
+
+> **0.1.20 用 F4 切换横竖排**：安装两个入口并部署一次。按 `F4` 选「墨然回首·横排」或「墨然回首·竖排」，当前页没有时按 `PageDown`。两种布局共用词频、固定项和自造词。[切换及升级说明](package/layouts/README.md)
 
 **试打「计算机」**：先打 `jsj`。看到目标词就按空格选高亮项，或按 `1`～`5` 选词。没找到？接着打 `i`、`r`、`i` 补韵，仍有重码再按 `.` 补四声。想按熟悉的 `jisrji` 逐字输入，按 `Ctrl + \` 切换到普通自然码双拼。
 
-> **0.1.16 快捷键调整**：用 `Ctrl + \` 在回首模式和普通自然码双拼之间切换。单按反引号不再切换，单按 `\` 不再补三声。补三声请用 `/`、`8` 或大写 `E`。
+> **0.1.17 拆词记忆与上下文重排**：造过「墨然码」，再分段输入「墨然回首」时，可以直接选「墨然」。刚确认「蓦然」后再打 `huvb`，「回首」也能借助词库中的低频搭配排到「挥手」前面。
 
 <details>
 <summary>展开目录 · 14 节方案介绍、安装与构建</summary>
@@ -331,6 +333,14 @@ L         进入分段选择
 
 退格按照实际操作顺序撤销上一步。例如先选中「人工」，再给下一位置补四声，退格会先撤销四声，再撤销「人工」整段选择；`Esc` 取消整次输入。在最终上屏之前，未完成的选择不会写入个人词库。
 
+### 7. 拆词记忆：复用自造词的开头
+
+按上例保存「墨然码」后，打 `mrhuojvb`，按 `Shift + Tab` 进入分段，先选「墨然」，再选「回首」，就能上屏「墨然回首」。两种模式共享这项记忆，普通双拼可打 `morjhvub` 再按 `Tab` 试用。
+
+- 三、四字自造词可以提供开头两字，五字及以上还可以提供开头三字。只有选择第一段时才会提示，且这一段的韵母要打全，已补的声调也要匹配。
+- 较长的分段仍排在前面。每种长度最多补一项，优先取常用自造词的开头，放在同字数分段的最前面。已有同字同音的独立词条不会重复或移位。
+- 提示来自已有自造词，不会把词头另存为独立词，也不改变单独输入或自动组合的候选。开启「暂停学习」后不再补充这些提示。
+
 ## 六、顶功与连续输入
 
 ### 1. 自动顶屏
@@ -484,10 +494,12 @@ vnig → 智能
 
 系统根据词库中的「人工智能」搭配关系，将「智能」提前。普通自然码模式同样支持上下文重排。
 
+从 0.1.17 起，较少见的搭配也能参与排序。试打 `huvb` 选「挥手」，再打 `mroj` 选「蓦然」，紧接着打 `huvb`。即使刚刚选过「挥手」，词库中的「蓦然回首」也能让「回首」提前。实际名次受个人词频和固定项影响。
+
 具体规则：
 
 - 只参考刚刚确认的一个两字或三字词。
-- 根据已有长词拆分建立搭配关系，在满足补齐韵母等条件时生效。
+- 将内置词库中权重至少为 3 的长词拆为两段，每段两字或三字。首选补齐韵母后才会重排。
 - 仅调整首页前五项中符合条件的候选，不改变个人固定项，不生成新的候选词。
 - 超过 15 秒后失效，可以通过 `F4` 关闭。
 - 只使用当前 Rime 会话中的临时信息，不读取应用正文，不额外保存个人搭配记录。
@@ -576,11 +588,13 @@ L            锁字、分段选择
 
 ### 2. 运行环境
 
-墨然码基于 Rime 框架与 Lua 实现，安装时需要三个运行文件：
+墨然码基于 Rime 框架与 Lua 实现，两个布局共用词库、程序和图标：
 
 1. 方案配置：`mortis_ziranma_huishou.schema.yaml`
 2. 编码词库：`mortis_ziranma_huishou.lex`
 3. Lua 核心程序：`lua/mortis_ziranma_huishou.lua`
+4. 中文状态图标：`icons/mortis_mo.ico`
+5. 竖排方案：`mortis_ziranma_huishou_vertical.schema.yaml`
 
 前端需要支持 `librime-lua` 及相应的模块加载方式。不需要安装 Python，也不需要额外安装自然码或冰雪拼音方案。
 
@@ -637,13 +651,15 @@ L            锁字、分段选择
 
 ## 安装
 
-使用支持 `librime-lua` 和 `@*` 模块加载的 Rime 前端，例如 Windows 小狼毫。先备份用户目录，下载并解压安装包，将下面三个文件按原相对路径复制过去（源码中位于 [`package`](package/)）：
+使用支持 `librime-lua` 和 `@*` 模块加载的 Rime 前端，例如 Windows 小狼毫。先备份用户目录，下载并解压安装包，将下面五个文件按原相对路径复制过去（源码中位于 [`package`](package/)）：
 
 - [`mortis_ziranma_huishou.schema.yaml`](package/mortis_ziranma_huishou.schema.yaml)
+- [`mortis_ziranma_huishou_vertical.schema.yaml`](package/mortis_ziranma_huishou_vertical.schema.yaml)
 - [`mortis_ziranma_huishou.lex`](package/mortis_ziranma_huishou.lex)
 - [`lua/mortis_ziranma_huishou.lua`](package/lua/mortis_ziranma_huishou.lua)
+- [`icons/mortis_mo.ico`](package/icons/mortis_mo.ico)
 
-在已有方案列表中加入 `mortis_ziranma_huishou`，重新部署并从选单选择「墨然回首」。不需要 Python，也不需要另装自然码或冰雪拼音。
+保留已有方案，在列表中补齐 `mortis_ziranma_huishou` 和 `mortis_ziranma_huishou_vertical`，重新部署后按 `F4` 选方向。不需要 Python，也不需要另装自然码或冰雪拼音。
 
 详细的首次安装、旧版升级、个人数据迁移和常见问题，请看 [安装与使用说明](package/README.md)。
 
@@ -667,12 +683,12 @@ python -m pip install --target deps jieba==0.42.1 pypinyin==0.55.0
 python build.py
 ```
 
-[`build.py`](build.py) 直接读取 `deps/jieba/dict.txt`，重写 `package/` 中的词表，并按方案版本在根目录生成 `墨然码-x.y.z.zip`。同名压缩包会被覆盖，请先留存历史包。安装包包含使用说明、来源清单、许可原文和三个运行文件。
+[`build.py`](build.py) 直接读取 `deps/jieba/dict.txt`，重写 `package/` 中的词表，并按方案版本在根目录生成 `墨然码-x.y.z.zip`。同名压缩包会被覆盖，请先留存历史包。竖排入口由横排主方案自动生成；仅更新布局时可运行 `python build_layout.py`，无需重建词库。
 
 可选检查：[`audit.py`](audit.py) 需要 `lupa==2.6`（Lua 5.4）；[`test.py`](test.py) 需要匹配 Python 架构且带 Lua 插件的 librime，可通过环境变量 `RIME_DLL` 指定库路径。请在无个人数据的副本中运行。不要提交用户词频、固定项、自造词、测试目录或本机运行库。
 
 ---
 
-**墨然码 0.1.16（Rime 试用版）** · 逸筱墨 · QQ：2968562011 · [MIT](LICENSE)
+**墨然码 0.1.20（Rime 试用版）** · 逸筱墨 · QQ：2968562011 · [MIT](LICENSE)
 
 [项目介绍](#一什么是墨然码) · [安装与使用说明](package/README.md) · [来源及第三方许可](package/SOURCES.md)
