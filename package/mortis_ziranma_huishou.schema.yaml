@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_ziranma_huishou
   name: 墨然回首
-  version: '0.1.14'
+  version: '0.1.15'
   description: 墨提斯·自然码·回首（Mortis·自然码·回首）
 switches:
   - name: ascii_mode

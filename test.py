@@ -71,12 +71,76 @@ def check_shared_mode():
 def find_word(keys,word):
     text,pre,page=send(keys)
     assert not text and pre==keys,(keys,word,text,pre)
-    while word not in page:
-        assert len(page)==5,(keys,word,page)
+    return locate(word)
+def locate(word,ordered=False):
+    page=view()[1];last=16
+    for _ in range(500):
+        if ordered:
+            for item in page:
+                assert len(item)<=last,(word,page,last)
+                last=len(item)
+        if word in page:return str(page.index(word)+1)
+        assert len(page)==5,(word,page)
         nxt=send('=',clear=False,quiet=True)[2]
-        assert nxt!=page,(keys,word,page)
+        assert nxt!=page,(word,page)
         page=nxt
-    return str(page.index(word)+1)
+    raise AssertionError(word)
+def select_part(word,ordered=True):
+    result=send(locate(word,ordered),clear=False)
+    assert not result[0],(word,result)
+    return result
+def finish_part(word,whole):
+    result=send(locate(word,True),clear=False)
+    assert result==(whole,'',[]),(word,result)
+def check_segments():
+    private=b'mortis_ziranma_huishou_private'
+    r.RimeSetOption(sid,private,1)
+    for keys in ('rgvnLfsigL','`rfgsvingL'):
+        send(keys)
+        assert {'智能','只能','职能'} <= set(select_part('人工')[2])
+        _,pre,page=send('.',clear=False)
+        assert pre.startswith('人工  vi4 ng') and page[0]=='智能'
+        assert not {'只能','职能'}.intersection(page)
+        assert send(' ',clear=False)==('人工智能','',[])
+        assert send('n',clear=False)[:2]==('','n')
+    send('`')
+    filtered=send('yjuLimiLQ')
+    select_part('一件')
+    assert 'ui4' in send('R',clear=False)[1]
+    assert send('\b\b',clear=False)==filtered
+    assert send('yjuLQRRimi')==send('yjuLimi699')
+    assert '一件事' in send('yjuLimi699')[2]
+    assert send('yjuLLQR')[1].strip()=='y1 j4 u 分段 1/3'
+    assert send('R',clear=False)[1].strip()=='y1 j4 u4 分段 1/3'
+    assert send('yjuLimiQLR')[1].strip()=='yi1 jm4 ui 分段 1/3'
+    for keys in ('yjuimi','yjuLimi','yjuimi~','`yijmui','yijmuiL'):
+        text,pre,page=send(keys)
+        if keys.endswith(('~','L')):assert '一件' in page and all(len(w)==2 for w in page)
+        else:assert '一件事' in page and all(len(w)==3 for w in page)
+        assert not text
+        assert select_part('一件')[1]=='一件  ui 分段 3/3'
+        assert '事' in send('.',clear=False)[2]
+        assert send('\b\b',clear=False)[1].strip()=='yi jm ui 分段 1/3'
+        if not keys.endswith(('~','L')):send('\b',clear=False)
+        initial=select_part('一')
+        assert initial[1]=='一  jm ui 分段 2/3' and {'件事','监视','见识'}<=set(initial[2])
+        first=send('R',clear=False)
+        assert 'jm4 ui ' in first[1] and '监视' not in first[2]
+        both=send('.',clear=False)
+        assert 'jm4 ui4 ' in both[1] and '件事' in both[2] and '见识' not in both[2]
+        assert send('9',clear=False)==both
+        for expected in (first,initial):assert send('\b',clear=False)==expected
+        assert send('99',clear=False)==both
+        finish_part('件事','一件事')
+    assert send('nihkmaL')[2][0]=='你好'
+    assert select_part('你好')[1].startswith('你好  ma')
+    assert send('T',clear=False)[1].startswith('你好  ma5')
+    assert send('yijmuL')[2][1]=='一件'
+    assert select_part('一件')[1].startswith('一件  u ')
+    assert 'u4 ' in send('R',clear=False)[1]
+    assert send('`')==('','',[])
+    r.RimeSetOption(sid,private,0)
+    print('Segments and tones PASS',flush=True)
 def counts():
     out={}
     for f in test.glob('mortis_ziranma_huishou.count-*.txt'):
@@ -93,6 +157,7 @@ try:
         sys.exit(0)
     if len(sys.argv)==1:
         check_shared_mode()
+        check_segments()
         for k,n in zip(('h','hx','hxl','hxly','jsjir','jsjiri'),(1,2,3,2,3,3)):
             text,pre,options=send(k)
             assert not text and pre==k and len(options[0])==n,(k,options)
@@ -193,7 +258,8 @@ try:
                             ("uuii\\'",'uuii31','史诗'),("vsgo6;",'vsgo12','中国')]:
             text,pre,options=send(k)
             assert not text and pre==display and options[0]==w,(k,pre,options)
-            assert all(len(x)==len(w) for x in options)
+            lengths=list(map(len,options))
+            assert lengths==sorted(lengths,reverse=True) and lengths[0]==len(w)
             assert send('.,',clear=False,quiet=True)==(text,pre,options)
         assert send("ma____'")[1]=='ma1'
         r.RimeProcessKey(sid,39,1<<30)  # releasing the first quote is not another tap
@@ -366,27 +432,28 @@ try:
         assert send('`')==('','',[])
         def history():return counts(),words_file.read_bytes()
         before=history()
-        # Lock just the initials. A page turn exposes characters, not a commit.
+        # Locked initials: complete matches, shorter words, then characters.
         locked=send('mrm\t')
         assert all(len(w)==3 for w in locked[2])
-        assert '逐字 1/3' in send('=',clear=False)[1]
+        assert '每日' in send('=',clear=False)[2]
         assert send('-',clear=False)==locked
-        assert '逐字 2/3' in send('= ',clear=False)[1]
-        assert '逐字 1/3' in send('\b',clear=False)[1]
+        assert '分段 3/3' in send('= ',clear=False)[1]
+        assert '分段 1/3' in send('\b',clear=False)[1]
         assert send('\b',clear=False)==locked
-        assert '逐字 2/3' in send('o==5',clear=False)[1]
+        send('o',clear=False)
+        assert '分段 2/3' in select_part('墨')[1]
         assert send('\x1b',clear=False)==('','',[])
-        assert send('mrmLoja===')[2][0]=='默然码'  # word pages remain reachable
-        assert '墨' in send('mrmLojaRWE=')[2]
-        assert send('4',clear=False)[1].startswith('墨  rj')
-        assert send('1',clear=False)[1].startswith('墨然  ma')
+        send('mrmLoja');locate('默然码',True)
+        send('mrmLojaRWE')
+        assert select_part('墨')[1].startswith('墨  rj2 ma3')
+        assert select_part('然')[1].startswith('墨然  ma3')
         assert send('\x1b',clear=False)==('','',[])
         assert history()==before
-        assert send('mrm\toja==')[2][4]=='墨'
-        assert send('52\b',clear=False)[1].startswith('墨  rj')
-        assert send('1=3',clear=False)==('','墨然码  空格确认',['墨然码'])
+        send('mrm\toja');select_part('墨');select_part('然')
+        assert send('\b',clear=False)[1].startswith('墨  rj')
+        select_part('然')
         assert history()==before
-        assert send(' ',clear=False)==('墨然码','',[])
+        finish_part('码','墨然码')
         assert 'W morjma 423 墨然码' in words_file.read_text('utf8')
         assert counts()['morjma423墨然码']==1
         assert send('mrm')[2][0]=='墨然码'
@@ -394,12 +461,13 @@ try:
         assert send('`')==('','',[])
         before=history()
         assert '锁3字' in send('dbi\tauu')[1]
-        assert send('\t21\b',clear=False)[1].startswith('打  bu')
+        send('\t',clear=False);select_part('打');select_part('不')
+        assert send('\b',clear=False)[1].startswith('打  bu')
         assert send('\x1b',clear=False)==('','',[])
         assert history()==before
-        assert send('dbiauu~211')[2]==['打不出']
+        send('dbiauu~');select_part('打')
         assert history()==before
-        assert send(' ',clear=False)==('打不出','',[])
+        finish_part('不出','打不出')
         assert counts()['dabuiu341打不出']==1
         assert send('dbi')[2][0]=='打不出'
         assert send('uvyieh ')==('是这样','',[])
@@ -407,15 +475,15 @@ try:
         assert 'W uiveyh 444 是这样' in words_file.read_text('utf8')
         before=history()
         r.RimeClearComposition(sid);r.RimeSetOption(sid,private,1)
-        assert send('`dabuiu\t211 ')==('打不出','',[])
+        send('`dabuiu\t');select_part('打');finish_part('不出','打不出')
         assert history()==before
         r.RimeSetOption(sid,private,0)
         # Select a character beyond the first page, then retry the whole word.
-        page=send('dabuiu\t=')[2];assert page and '大' not in page
+        page=send('dabuiu\t==')[2];assert page and '大' not in page
         novel=page[0]+'布初'
-        assert send('134',clear=False)[2]==[novel]
+        send('1',clear=False);select_part('布')
         assert history()==before
-        assert send(' ',clear=False)==(novel,'',[])
+        finish_part('初',novel)
         # The first use ties another learned word. A second confirmation
         # must win by frequency, not by the text tie-breaker.
         page=send('dabuiu')[2]
@@ -428,28 +496,32 @@ try:
         before=history()
         full=send('nihk')
         assert full[2][0]=='你好' and full[2][4]=='你'
-        assert send('5',clear=False)[1]=='你  hk 逐字 2/2'
-        assert send('1',clear=False)==('','你好  空格确认',['你好'])
-        assert send('\x1b',clear=False)==('','',[])
-        assert send('morjma==51=3')==('','墨然码  空格确认',['墨然码'])
-        assert send('\x1b',clear=False)==('','',[])
+        assert send('5',clear=False)[1]=='你  hk 分段 2/2'
+        assert send('\r',clear=False)==('你好','',[])
+        send('morjma');select_part('墨');select_part('然')
+        finish_part('码','墨然码')
+        before=history()
         # Paging and undo preserve an incomplete last syllable. Only the
         # confirmed word is learned, under the full code of the chosen reading.
         first=send('nih')
         assert first[2][0]=='你好'
-        assert send('=',clear=False)[1]=='nih 逐字 1/2'
+        assert send('=',clear=False)[1]=='nih'
         assert send('-',clear=False)==first
-        assert send('= ',clear=False)[1]=='你  h 逐字 2/2'
-        assert '逐字 1/2' in send('\b',clear=False)[1]
+        assert select_part('你')[1]=='你  h 分段 2/2'
+        assert '分段 1/2' in send('\b',clear=False)[1]
         assert send('\b',clear=False)==first
-        chars=send('=',clear=False)[2]
-        text,pre,chars=send(str(chars.index('泥')+1),clear=False)
-        assert not text and pre=='泥  h 逐字 2/2'
-        assert send(str(chars.index('和')+1),clear=False)==('','泥和  空格确认',['泥和'])
+        text,pre,chars=select_part('泥')
+        assert not text and pre=='泥  h 分段 2/2'
         assert history()==before
-        assert send(' ',clear=False)==('泥和','',[])
+        assert send(str(chars.index('和')+1),clear=False)==('泥和','',[])
         assert 'W nihe 22 泥和' in words_file.read_text('utf8').splitlines()
         assert counts()['nihe22泥和']==1 and '泥和' in send('nihe')[2]
+        before=history()
+        send('yijmuiL');select_part('一');send('RR',clear=False)
+        assert history()==before
+        finish_part('件事','一件事')
+        assert counts()['yijmui144一件事']==1
+        assert 'W yijmui 144 一件事' in words_file.read_text('utf8').splitlines()
         assert send('`')==('','',[])
         assert send('hxl\tyn')[0]==''  # explicit lock bypasses normal hxly+n top-out
         assert send('\x1b',clear=False)==('','',[])

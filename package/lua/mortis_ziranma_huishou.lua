@@ -1,4 +1,4 @@
--- 墨然回首 0.1.14 | 墨提斯·自然码·回首（Mortis·自然码·回首）
+-- 墨然回首 0.1.15 | 墨提斯·自然码·回首（Mortis·自然码·回首）
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 local id='mortis_ziranma_huishou'
@@ -388,7 +388,8 @@ local function reading(input,normal,locked)
   if not code or (not locked and #code%2~=0 and (not normal or digits~='')) then return end
   local n=locked or math.ceil(#code/2)
   if n<2 or n>16 or #code<n or #code>2*n or #digits>n then return end
-  local p={codes={},filter=digits:gsub('.',tr),key=(normal and 'N' or 'R')..input,d='',t='',w=''}
+  local p={codes={},filter=digits:gsub('.',tr),key=(normal and 'N' or 'R')..input,
+           normal=normal,locked=locked,d='',t='',w='',cuts=''}
   for i=1,n do
     local part=normal and code:sub(2*i-1,2*i) or code:sub(i,i)..code:sub(n+i,n+i)
     if not syllables[part..p.filter:sub(i,i)] then return end
@@ -399,35 +400,82 @@ end
 local function picker(ctx,input,normal)
   local raw=ctx:get_property(pick_key) or ''
   if raw=='' then return end
-  local key,d,tones,text=raw:match('^([^:]+):(%a*):(%d*):(.*)$')
+  local key,d,tones,cuts,text=raw:match('^([^:]+):(%a*):(%d*):([A-P1-5]*):(.*)$')
   if key~=(normal and 'N' or 'R')..input then return end
   local p=reading(input,normal,lock_size(ctx,input))
   if not p or #tones>#p.codes or #d~=#tones*2 or utf8.len(text)~=#tones then return end
-  p.d,p.t,p.w=d,tones,text
+  p.d,p.t,p.w,p.cuts=d,tones,text,cuts
+  -- Replay tone keys in order, filling skipped positions with the readings
+  -- actually chosen. A backspace can then undo either kind of action.
+  local done=0
+  for action in cuts:gmatch('.') do
+    if action:match('%d') then
+      if #p.filter<done then p.filter=p.t:sub(1,done) end
+      p.filter=p.filter..action
+    else done=action:byte()-64 end
+  end
+  if done~=#tones or #p.filter>#p.codes then return end
   return p
 end
 local function show_pick(ctx,p)
-  ctx:set_property(pick_key,p and (p.key..':'..p.d..':'..p.t..':'..p.w) or '')
+  ctx:set_property(pick_key,p and table.concat({p.key,p.d,p.t,p.cuts,p.w},':') or '')
   ctx:refresh_non_confirmed_composition()
 end
-local function characters(p)
-  local i=#p.t+1;local list={}
-  matches('R',1,p.codes[i],p.filter:sub(i,i),function(x) list[#list+1]=x end)
-  table.sort(list,better)
-  return list
+-- Slice by syllable, not by raw key position: in 回首 the finals are
+-- separated from their initials. Missing finals always form a suffix.
+local function segment_list(p,n)
+  local first=#p.t+1
+  local s,r='',''
+  for i=first,first+n-1 do
+    s=s..p.codes[i]:sub(1,1);r=r..p.codes[i]:sub(2)
+  end
+  local tone=p.filter:sub(first,first+n-1)
+  local result,seen={},{}
+  local function append(x)
+    local key=x.w..x.d..x.t
+    if not seen[key] then result[#result+1]=x;seen[key]=true end
+  end
+  local remainder=n>1 and #p.t+n==#p.codes
+  if remainder then
+    -- A matching full phrase can supply a continuation that has no row of
+    -- its own (e.g. 一 + 件事). Keep room for independent dictionary hits.
+    for _,x in ipairs(lookup(p.key:sub(2),p.normal,p.locked).list) do
+      if #x.t==#p.codes and (p.normal or not x.direct) and x.w:sub(1,#p.w)==p.w
+        and x.d:sub(1,#p.d)==p.d and x.t:sub(1,#p.t)==p.t and x.t:sub(1,#p.filter)==p.filter then
+        append({w=x.w:sub(#p.w+1),d=x.d:sub(#p.d+1),t=x.t:sub(#p.t+1)})
+        if #result==3 then break end
+      end
+    end
+  end
+  local words={}
+  matches('R',n,s..r,tone,function(x) words[#words+1]=x end)
+  table.sort(words,better)
+  for _,x in ipairs(words) do append(x) end
+  if remainder then combine(s,r,tone,append,p.normal) end
+  return result
 end
-local function emit_char(seg,x,preedit)
-  local c=Candidate(id..'_char',seg.start,seg._end,x.w,x.d..' '..x.t)
-  c.preedit=preedit;yield(c)
+local function emit_segments(p,seg,preedit)
+  -- Tab skips the original whole-word list. After a selection try the
+  -- entire remainder again, then all shorter prefixes in descending order.
+  local longest=#p.codes-math.max(1,#p.t)
+  for n=longest,1,-1 do
+    if p.normal or p.locked or candidate_length(n) then
+      for _,x in ipairs(segment_list(p,n)) do
+        local c=Candidate(id..'_part',seg.start,seg._end,x.w,x.d..' '..x.t)
+        c.preedit=preedit;yield(c)
+      end
+    end
+  end
 end
 local function pick_menu(p,seg)
   local i=#p.t+1;local n=#p.codes
   if i>n then
-    local c=Candidate(id..'_word',seg.start,seg._end,p.w,'确认整词')
-    c.preedit=p.w..'  空格确认';yield(c);return
+    -- Supply the assembled word to Rime's commit notifier on the same key.
+    yield(Candidate(id..'_word',seg.start,seg._end,p.w,''));return
   end
-  local preedit=p.w..'  '..p.codes[i]..' 逐字 '..i..'/'..n
-  for _,x in ipairs(characters(p)) do emit_char(seg,x,preedit) end
+  local display={}
+  for j=i,n do display[#display+1]=p.codes[j]..p.filter:sub(j,j) end
+  emit_segments(p,seg,p.w..'  '..table.concat(display,' ')..' 分段 '..i..'/'..n)
 end
 local page_size=5 -- schema menu and 1–5 selection keys
 function M.T.init(env) load() end
@@ -442,26 +490,18 @@ function M.T.func(input,seg,env)
   local head=ranked_head(ctx,v.list)
   local preedit=input:gsub('%d',tr)
   if locked then preedit=preedit..' 锁'..locked..'字' end
-  -- Keep the first word page and both rankings intact. Interleave two pages
-  -- of characters per word page so neither long list buries the other.
-  local i,j,chars,char_preedit=1,1,nil,nil
-  repeat
-    for k=i,math.min(i+page_size-1,#v.list) do
-      local x=(head and head[k]) or v.list[k]
-      local c=Candidate(id,seg.start,seg._end,x.w,candidate_comment(x))
-      c.preedit=preedit;yield(c)
-      i=k+1
-    end
-    if not chars then
-      local start=(normal or locked) and reading(input,normal,locked)
-      chars=start and characters(start) or {}
-      if start then char_preedit=preedit..' 逐字 1/'..#start.codes end
-    end
-    for k=j,math.min(j+2*page_size-1,#chars) do
-      emit_char(seg,chars[k],char_preedit)
-      j=k+1
-    end
-  until i>#v.list and j>#chars
+  for k,item in ipairs(v.list) do
+    local x=(head and head[k]) or item
+    local c=Candidate(id,seg.start,seg._end,x.w,candidate_comment(x))
+    c.preedit=preedit;yield(c)
+  end
+  -- An unlocked abbreviation can still denote several lengths. Only split
+  -- it automatically once the preferred 回首 reading is complete.
+  local first=v.list[1]
+  if normal or locked or (first and first.full and not first.direct) then
+    local start=reading(input,normal,locked)
+    if start then emit_segments(start,seg,preedit..' 分段 1/'..#start.codes) end
+  end
 end
 local function can_learn(ctx)
   return not ctx:get_option(id..'_private') and not ctx:get_option('private_mode') and not ctx:get_option('_no_learning')
@@ -573,36 +613,46 @@ end
 local function add_tone(ctx,s,digit,normal,locked)
   if ctx.caret_pos==#s and lookup(s..digit,normal,locked).valid then ctx:push_input(digit) end
 end
--- Inspect the numbered slot, not just the highlight: a short word list can
--- share a page with single characters. Leave real words to Rime's selector.
-local function choose_char(ctx,code,p,locked)
+-- A page can straddle two lengths. Only intercept partial selections.
+local function choose_part(ctx,code,p,locked)
   if code~=32 and code~=65293 and not (code>=49 and code<=53) then return false end
   local seg=ctx.composition:back()
   if not seg then return false end
   local pos=seg.selected_index
   if code>=49 and code<=53 then pos=pos-pos%page_size+code-49 end
   local c=seg:get_candidate_at(pos)
-  if not c or c.type~=id..'_char' then return false end
+  if not c or c.type~=id..'_part' then return false end
   p=p or reading(ctx.input,ctx:get_option(mode_key),locked)
-  local d,t=c.comment:match('^(%a%a) (%d)$')
-  if not p or not d then return false end
+  local d,t=c.comment:match('^(%a+) (%d+)$')
+  if not p or not d or #d~=2*#t or utf8.len(c.text)~=#t or #p.t+#t>#p.codes then return false end
   p.w,p.d,p.t=p.w..c.text,p.d..d,p.t..t
-  show_pick(ctx,p);return true
+  p.cuts=p.cuts..string.char(64+#p.t) -- A..P = end of selected segment
+  show_pick(ctx,p)
+  if #p.t==#p.codes then ctx:commit() end
+  return true
 end
-local function pick_keypress(ctx,p,code)
+local function pick_keypress(ctx,p,code,shift)
   if code==65307 then ctx:clear();return 1 end
   if code==65289 then show_pick(ctx,nil);return 1 end
   if code==65288 then
-    if #p.t==0 then show_pick(ctx,nil) else
-      p.w=p.w:sub(1,utf8.offset(p.w,-1)-1);p.t=p.t:sub(1,-2);p.d=p.d:sub(1,-3);show_pick(ctx,p)
+    if p.cuts=='' then show_pick(ctx,nil) else
+      p.cuts=p.cuts:sub(1,-2)
+      local last=p.cuts:match('([A-P])%d*$')
+      local keep=last and last:byte()-64 or 0
+      if keep<#p.t then
+        p.w=p.w:sub(1,utf8.offset(p.w,keep+1)-1);p.t=p.t:sub(1,keep);p.d=p.d:sub(1,2*keep)
+      end
+      show_pick(ctx,p)
     end
     return 1
   end
-  if #p.t==#p.codes then
-    if code==32 or code==49 or code==65293 then ctx:commit() end
+  if tone_keys[code] and not shift then
+    local tone=tr[tone_keys[code]]
+    local part=p.codes[math.max(#p.t,#p.filter)+1]
+    if part and syllables[part..tone] then p.cuts=p.cuts..tone;show_pick(ctx,p) end
     return 1
   end
-  if choose_char(ctx,code,p) then return 1 end
+  if choose_part(ctx,code,p) then return 1 end
   if code==45 or code==61 or (code>=65361 and code<=65366) then return 2 end
   return 1
 end
@@ -641,14 +691,14 @@ function M.P.func(key,env)
     if alias then code,shift=alias,false end
   end
   local p=picker(ctx,s,normal)
-  if p then return pick_keypress(ctx,p,code) end
+  if p then return pick_keypress(ctx,p,code,shift) end
   local locked=lock_size(ctx,s)
-  if (normal or locked) and choose_char(ctx,code,nil,locked) then return 1 end
+  if choose_part(ctx,code,nil,locked) then return 1 end
   if code==65289 and ctx.caret_pos==#s then
     if not normal and not locked and not shift and #s>=2 and #s<=16 and not s:find('%d') then
       ctx:set_property(lock_key,s);ctx:refresh_non_confirmed_composition()
     else
-      local start=(not locked or #s:match('^%a+')==2*locked) and reading(s,normal,locked)
+      local start=reading(s,normal,locked)
       if start then show_pick(ctx,start)
       elseif locked then reset_edit(ctx);ctx:refresh_non_confirmed_composition() end
     end
@@ -670,7 +720,13 @@ function M.P.func(key,env)
   if code>=97 and code<=122 then
     local ch=string.char(code)
     if locked and not shift then
-      if #s>=2*locked or s:find('%d') then return 1 end
+      local letters,digits=s:match('^(%a+)(%d*)$')
+      if #letters>=2*locked then return 1 end
+      if digits~='' then
+        local updated=letters..ch..digits
+        if reading(updated,false,locked) then ctx.input=updated;ctx.caret_pos=#updated end
+        return 1
+      end
       return 2
     end
     if not normal and cand and cand.type==id and (shift or (not ctx:get_option(id..'_manual') and should_commit(s,ch,cand.text))) then
