@@ -1,0 +1,40 @@
+schema:
+  schema_id: mortis_ziranma_huishou
+  name: 墨然回首
+  version: '0.1.14'
+  description: 墨提斯·自然码·回首（Mortis·自然码·回首）
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [ 中文, 西文 ]
+  - name: mortis_ziranma_huishou_manual
+    reset: 0
+    states: [ 自动顶屏, 手动确认 ]
+  - name: mortis_ziranma_huishou_private
+    reset: 0
+    states: [ 调频, 暂停学习 ]
+  - name: mortis_ziranma_huishou_normal
+    states: [ 回首模式, 普通自然码双拼 ]
+  - name: mortis_ziranma_huishou_context
+    reset: 1
+    states: [ 原始排序, 上下文重排 ]
+engine:
+  processors: [ ascii_composer, 'lua_processor@*mortis_ziranma_huishou*P', key_binder, speller, selector, navigator, punctuator, express_editor ]
+  segmentors: [ ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor ]
+  translators: [ 'lua_translator@*mortis_ziranma_huishou*T', punct_translator ]
+speller:
+  alphabet: abcdefghijklmnopqrstuvwxyz67890
+  initials: abcdefghijklmnopqrstuvwxyz
+menu:
+  page_size: 5
+key_binder:
+  bindings:
+    - { when: has_menu, accept: minus, send: Page_Up }
+    - { when: has_menu, accept: equal, send: Page_Down }
+ascii_composer:
+  switch_key:
+    Shift_L: noop
+    Shift_R: noop
+    Caps_Lock: clear
+punctuator:
+  import_preset: default

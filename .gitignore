@@ -1,0 +1,25 @@
+# 本地依赖、测试环境、压缩包和临时部署产物
+/deps/
+/archive_lib/
+/runtime/
+/tmp*/
+/dist/
+*.zip
+*.7z
+__pycache__/
+*.py[cod]
+.venv/
+.env
+
+# Rime 用户数据（含旧方案标识）
+*.count-*.txt
+*.pins.txt
+*.words.txt
+*.userdb*/
+*.userdb.txt
+*.custom.yaml
+installation.yaml
+user.yaml
+build/
+sync/
+*.log
