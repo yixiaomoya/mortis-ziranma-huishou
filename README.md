@@ -9,6 +9,8 @@
 | Android · CJ 输入法 | **[PE 0.1.2 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.2/mortis-ziranma-huishou-PE-0.1.2.zip)** | [PE 专页](PE/README.md) · [韵母注释开关和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
 | Windows · 小狼毫 | **[PC 0.1.20 安装包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip)** | [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md) |
 
+**其他双拼方案： [回音码·PE（拼音加加双拼）](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe)** · Android CJ 输入法 26 键，含导入包和键位说明。
+
 两端独立打包、独立编号。手机请直接导入 PE 压缩包，不要下载 GitHub 自动生成的源码包。下文以 PC 0.1.20 为例。
 
 > **0.1.20 用 F4 切换横竖排**：安装两个入口并部署一次。按 `F4` 选「墨然回首·横排」或「墨然回首·竖排」，当前页没有时按 `PageDown`。两种布局共用词频、固定项和自造词。[切换及升级说明](package/layouts/README.md)
