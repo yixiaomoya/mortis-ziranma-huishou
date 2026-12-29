@@ -1,19 +1,26 @@
-# 墨然码｜PC 与 PE
+# 墨然回首｜墨然码 · 归鹤码 · 回音码
 
-**墨提斯·自然码·回首**（Mortis·自然码·回首）简称 **墨然码** 或 **墨然回首**，是基于 Rime 的双模式渐进式纯音码。
+三种方案都基于 Rime，回首模式下**先打整词声母，再按字序补韵母**。目标词出现就可以选，不必打完。
 
 **作者：逸筱墨** · QQ：2968562011 · 自有代码及文档采用 [MIT License](LICENSE)
 
-**习惯小鹤双拼？** 前往 [归鹤码·PE（小鹤双拼）](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) 下载 CJ 输入法导入包，查看键位和使用说明。
+## 手机版｜Android · CJ 输入法
 
-| 平台 | 下载 | 说明 |
-|---|---|---|
-| Android · CJ 输入法 | **[PE 0.1.2 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.2/mortis-ziranma-huishou-PE-0.1.2.zip)** | [PE 专页](PE/README.md) · [韵母注释开关和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
-| Windows · 小狼毫 | **[PC 0.1.20 安装包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip)** | [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md) |
+按熟悉的双拼键位选择方案。点击方案名查看分支主页，点击版本号下载导入包。
 
-**其他双拼方案： [回音码·PE（拼音加加双拼）](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe)** · Android CJ 输入法 26 键，含导入包和键位说明。
+| 方案 | 双拼键位 | 下载 | 使用说明 |
+|---|---|---|---|
+| **[墨然码](PE/README.md)** | 自然码 | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.2/mortis-ziranma-huishou-PE-0.1.2.zip) | [手机说明](PE/package/mortis_pe_docs/手机使用说明.md) |
+| **[归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe)** | 小鹤双拼 | [PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/flypy-pe/归鹤码-PE-0.1.3.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) |
+| **[回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe)** | 拼音加加双拼 | [PE 0.1.0](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/pyjj-pe/回音码-PE-0.1.0.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) |
 
-两端独立打包、独立编号。手机请直接导入 PE 压缩包，不要下载 GitHub 自动生成的源码包。下文以 PC 0.1.20 为例。
+在 CJ 输入法的 **设置 → 扩展 → 方案 → 导入** 中直接选择下载的 ZIP，无需解压。请勿使用 GitHub 自动生成的源码包。
+
+## 电脑版｜Windows · 小狼毫
+
+**[下载墨然码 PC 0.1.20 安装包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip)** · [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md)
+
+墨然码全称「墨提斯·自然码·回首」（Mortis·自然码·回首），也称「墨然回首」。PC 与 PE 独立打包、独立编号。下文以墨然码 PC 0.1.20 为例。
 
 > **0.1.20 用 F4 切换横竖排**：安装两个入口并部署一次。按 `F4` 选「墨然回首·横排」或「墨然回首·竖排」，当前页没有时按 `PageDown`。两种布局共用词频、固定项和自造词。[切换及升级说明](package/layouts/README.md)
 
