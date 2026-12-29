@@ -1,0 +1,6 @@
+__pycache__/
+.test*/
+*.apk
+*.learn.txt
+*.words.txt
+*.pins.txt

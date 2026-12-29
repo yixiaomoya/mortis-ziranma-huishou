@@ -1,0 +1,39 @@
+# CJIME: bind only the two annotated schemas. Keep the plain keyboard untouched.
+keyboard:
+  qwerty_mortis_quanfu_pe_hints:
+    schemas: [mortis_quanfu_pe, mortis_quanfu_pe_digits]
+    button_layout: standard
+    geometry:
+      shift_key: true
+    layout:
+      rows:
+        - [q, w, e, r, t, y, u, i, o, p]
+        - [a, s, d, f, g, h, j, k, l]
+        - [z, x, c, v, b, n, m]
+    keys:
+      q: { tap: { label: "q", value: "q" }, long_press: { display: bubble, values: ["q", "Q"] }, swipe_up: { label: "1声", display: key, action: none } }
+      w: { tap: { label: "w", value: "w" }, long_press: { display: bubble, values: ["w", "W"] }, swipe_up: { label: "2声", display: key, action: none } }
+      e: { tap: { label: "e", value: "e" }, long_press: { display: bubble, values: ["e", "E"] }, swipe_up: { label: "3声", display: key, action: none } }
+      r: { tap: { label: "r", value: "r" }, long_press: { display: bubble, values: ["r", "R"] }, swipe_up: { label: "4声", display: key, action: none } }
+      t: { tap: { label: "t", value: "t" }, long_press: { display: bubble, values: ["t", "T"] }, swipe_up: { label: "轻声", display: key, action: none } }
+      y: { tap: { label: "y", value: "y" }, long_press: { display: bubble, values: ["y", "Y"] } }
+      u: { tap: { label: "u", value: "u" }, long_press: { display: bubble, values: ["u", "U"] } }
+      i: { tap: { label: "i", value: "i" }, long_press: { display: bubble, values: ["i", "I"] } }
+      o: { tap: { label: "o", value: "o" }, long_press: { display: bubble, values: ["o", "O"] } }
+      p: { tap: { label: "p", value: "p" }, long_press: { display: bubble, values: ["p", "P"] } }
+      a: { tap: { label: "a", value: "a" }, long_press: { display: bubble, values: ["a", "A"] } }
+      s: { tap: { label: "s", value: "s" }, long_press: { display: bubble, values: ["s", "S"] }, swipe_up: { label: "sh", display: key, action: none } }
+      d: { tap: { label: "d", value: "d" }, long_press: { display: bubble, values: ["d", "D"] } }
+      f: { tap: { label: "f", value: "f" }, long_press: { display: bubble, values: ["f", "F"] }, swipe_up: { label: "分段", display: key, action: none } }
+      g: { tap: { label: "g", value: "g" }, long_press: { display: bubble, values: ["g", "G"] } }
+      h: { tap: { label: "h", value: "h" }, long_press: { display: bubble, values: ["h", "H"] } }
+      j: { tap: { label: "j", value: "j" }, long_press: { display: bubble, values: ["j", "J"] } }
+      k: { tap: { label: "k", value: "k" }, long_press: { display: bubble, values: ["k", "K"] } }
+      l: { tap: { label: "l", value: "l" }, long_press: { display: bubble, values: ["l", "L"] }, swipe_up: { label: "分韵", display: key, action: none } }
+      z: { tap: { label: "z", value: "z" }, long_press: { display: bubble, values: ["z", "Z"] }, swipe_up: { label: "zh", display: key, action: none } }
+      x: { tap: { label: "x", value: "x" }, long_press: { display: bubble, values: ["x", "X"] } }
+      c: { tap: { label: "c", value: "c" }, long_press: { display: bubble, values: ["c", "C"] }, swipe_up: { label: "ch", display: key, action: none } }
+      v: { tap: { label: "v", value: "v" }, long_press: { display: bubble, values: ["v", "V"] }, swipe_up: { label: "ü", display: key, action: none } }
+      b: { tap: { label: "b", value: "b" }, long_press: { display: bubble, values: ["b", "B"] } }
+      n: { tap: { label: "n", value: "n" }, long_press: { display: bubble, values: ["n", "N"] } }
+      m: { tap: { label: "m", value: "m" }, long_press: { display: bubble, values: ["m", "M"] } }
