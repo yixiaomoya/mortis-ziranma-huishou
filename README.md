@@ -1,10 +1,15 @@
-# 墨然码 0.1.20｜方案介绍
+# 墨然码｜PC 与 PE
 
 **墨提斯·自然码·回首**（Mortis·自然码·回首）简称 **墨然码** 或 **墨然回首**，是基于 Rime 的双模式渐进式纯音码。
 
 **作者：逸筱墨** · QQ：2968562011 · 自有代码及文档采用 [MIT License](LICENSE)
 
-**[下载试用版](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases)** · [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md)
+| 平台 | 下载 | 说明 |
+|---|---|---|
+| Android · CJ 输入法 | **[PE 0.1.0 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.0/mortis-ziranma-huishou-PE-0.1.0.zip)** | [PE 专页](PE/README.md) · [手机安装和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
+| Windows · 小狼毫 | **[PC 0.1.20 安装包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip)** | [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md) |
+
+两端独立打包、独立编号。手机请直接导入 PE 压缩包，不要下载 GitHub 自动生成的源码包。下文以 PC 0.1.20 为例。
 
 > **0.1.20 用 F4 切换横竖排**：安装两个入口并部署一次。按 `F4` 选「墨然回首·横排」或「墨然回首·竖排」，当前页没有时按 `PageDown`。两种布局共用词频、固定项和自造词。[切换及升级说明](package/layouts/README.md)
 
@@ -683,7 +688,7 @@ python -m pip install --target deps jieba==0.42.1 pypinyin==0.55.0
 python build.py
 ```
 
-[`build.py`](build.py) 直接读取 `deps/jieba/dict.txt`，重写 `package/` 中的词表，并按方案版本在根目录生成 `墨然码-x.y.z.zip`。同名压缩包会被覆盖，请先留存历史包。竖排入口由横排主方案自动生成；仅更新布局时可运行 `python build_layout.py`，无需重建词库。
+[`build.py`](build.py) 直接读取 `deps/jieba/dict.txt`，重写 `package/` 中的词表，并按桌面方案版本在根目录生成 `墨然码-PC-x.y.z.zip`。同名压缩包会被覆盖，请先留存历史包。竖排入口由横排主方案自动生成；仅更新布局时可运行 `python build_layout.py`，无需重建词库。
 
 可选检查：[`audit.py`](audit.py) 需要 `lupa==2.6`（Lua 5.4）；[`test.py`](test.py) 需要匹配 Python 架构且带 Lua 插件的 librime，可通过环境变量 `RIME_DLL` 指定库路径。请在无个人数据的副本中运行。不要提交用户词频、固定项、自造词、测试目录或本机运行库。
 

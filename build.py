@@ -97,7 +97,7 @@ from build_layout import generate
 generate(out)
 match=re.search(r'''^  version:[ \t]*['"]?(\d+\.\d+\.\d+)['"]?[ \t]*$''',schema,re.M)
 if not match: raise ValueError('方案缺少 x.y.z 格式的版本号')
-archive=here/f'墨然码-{match[1]}.zip'
+archive=here/f'墨然码-PC-{match[1]}.zip'
 # 以仓库根目录的项目许可为准，确保独立安装包和源码中的链接均有效。
 (out/'LICENSE').write_bytes((here/'LICENSE').read_bytes())
 notices=('LICENSE','SOURCES.md','LICENSE-jieba.txt','LICENSE-pypinyin.txt',

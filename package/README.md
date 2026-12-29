@@ -2,7 +2,7 @@
 
 **作者：逸筱墨** · QQ：2968562011 · 自有代码和文档采用 [MIT 许可证](LICENSE)
 
-全称：**墨提斯·自然码·回首**（Mortis·自然码·回首），也称「墨然码」。小狼毫选单中横排沿用 `mortis_ziranma_huishou`，竖排标识为 `mortis_ziranma_huishou_vertical`。本地构建生成 `墨然码-x.y.z.zip`，GitHub 发布附件名为 `mortis-ziranma-huishou-x.y.z.zip`。
+全称：**墨提斯·自然码·回首**（Mortis·自然码·回首），也称「墨然码」。小狼毫选单中横排沿用 `mortis_ziranma_huishou`，竖排标识为 `mortis_ziranma_huishou_vertical`。本地构建生成 `墨然码-PC-x.y.z.zip`，GitHub 发布附件名为 `mortis-ziranma-huishou-x.y.z.zip`。
 
 [方案参考、词库来源与第三方许可](SOURCES.md) · 安装请保留下文五个文件的相对路径，转发安装包请保留来源说明及许可原文。
 
