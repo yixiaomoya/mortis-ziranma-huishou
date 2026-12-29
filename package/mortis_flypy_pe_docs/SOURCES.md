@@ -1,6 +1,6 @@
-# 墨鹤回首｜方案出处与第三方许可
+# 归鹤码｜方案出处与第三方许可
 
-## 墨鹤回首 PE 0.1.0 的数据来源与独立构建
+## 归鹤码·PE 的数据来源与独立构建
 
 本项目从墨然回首 PE 0.1.1 分出，独立计版。双拼键位按小鹤双拼（鶴）适配，对照 CJIME 内置雾凇拼音和 [Rime 小鹤双拼](https://github.com/rime/rime-double-pinyin/blob/master/double_pinyin_flypy.schema.yaml) 的声韵布局。不包含原输入法、音形词库或整份上游配置。CJ 输入法运行时提供的雾凇词典、模型不随包分发。
 

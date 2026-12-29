@@ -1,4 +1,4 @@
--- 墨鹤回首 0.1.0 · PE | 墨提斯·小鹤双拼·回首（Mortis·小鹤双拼·回首）
+-- 归鹤码·PE 0.1.1 | 小鹤双拼 · 回首模式
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 -- Share learning only between the two Flypy PE entries.

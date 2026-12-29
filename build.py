@@ -26,7 +26,7 @@ match = re.search(r'''^  version:[ \t]*['"]?(\d+\.\d+\.\d+)['"]?[ \t]*$''',
 if not match:
     raise ValueError('PE 方案缺少 x.y.z 格式的版本号')
 version = match[1]
-archive = here / f'墨鹤码-PE-{version}.zip'
+archive = here / f'归鹤码-PE-{version}.zip'
 for path in (module, manual):
     with path.open(encoding='utf-8-sig') as stream:
         if version not in stream.readline().replace('｜', ' ').split():
@@ -36,7 +36,7 @@ for path in (module, manual):
 digits = f'''__include: {name}.schema:/
 schema:
   schema_id: {name}_digits
-  name: 墨鹤回首·PE·数字行
+  name: 归鹤码·PE·数字行
   version: '{version}'
   language: zh
   input_scheme: external

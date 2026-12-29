@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_flypy_huishou_pe
-  name: 墨鹤回首·PE
-  version: '0.1.0'
+  name: 归鹤码·PE
+  version: '0.1.1'
   language: zh
   input_scheme: double_pinyin
   author: [逸筱墨]

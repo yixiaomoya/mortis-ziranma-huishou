@@ -14,11 +14,12 @@ with ZipFile(apk) as z:
             path=test/f.split('/',2)[2];path.parent.mkdir(parents=True,exist_ok=True)
             if not path.exists():path.write_bytes(z.read(f))
 version=re.search(r"version: '([0-9.]+)'",(here/'package'/f'{name}.schema.yaml').read_text('utf8'))[1]
-with ZipFile(here/f'墨鹤码-PE-{version}.zip') as z:
+with ZipFile(here/f'归鹤码-PE-{version}.zip') as z:
     assert z.testzip() is None
     assert [f for f in z.namelist() if f.endswith('.schema.yaml')]==[f'{name}.schema.yaml',f'{digits}.schema.yaml']
     for entry,kind in [(name,'double_pinyin'),(digits,'external')]:
         meta=yaml.safe_load(z.read(f'{entry}.schema.yaml'))['schema']
+        assert meta['name']==('归鹤码·PE' if entry==name else '归鹤码·PE·数字行')
         assert (meta['schema_id'],meta['version'],meta['language'],meta['input_scheme'])==(entry,version,'zh',kind)
     keyboard=yaml.safe_load(z.read('xime.custom.yaml'))['keyboard']
     labels='iu ei e uan/üan ue/üe un/ün sh·u ch·i o/uo ie a ong/iong ai en eng ang an ing/uai iang/uang ou ia/ua ao zh·ü/ui in iao ian'.split()
