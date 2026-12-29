@@ -53,8 +53,8 @@ def check():
     r.RimeSetOption(sid,private,1)
     assert not r.RimeProcessKey(sid,0xff09,0)
     assert send('.')[0]=='。' and send(',')[0]=='，'
-    for code,word in [('qfm','全复码'),('qfm\tuan','全复码'),('qfm\tuan\tu\ta','全复码'),('quanfuma','全复码'),
-                      ('jsj','计算机'),('jsj\ti\tuan\ti','计算机'),('jisuanji','计算机'),
+    for code,word in [('qfm','全复码'),('qfm\tuan','全复码'),('qfm\tuan\tu\ta','全复码'),
+                      ('jsj','计算机'),('jsj\ti\tuan\ti','计算机'),
                       ('dl\tu\ti','独立'),('dl\tui\ti','对立'),('zg\tong\tuo','中国'),('zg\thong\tuo','中国'),
                       ('xa\ti\tan','西安'),('ne\tv\ter','女儿'),('hx\tai\ting','还行'),('bs\tu\tang','补上'),
                       ('rgzn\ten\tong\ti\teng','人工智能'),('nhm\ti\tao\ta880','你好吗')]:
@@ -67,24 +67,82 @@ def check():
     assert send('dl\tu\ti\t')==send('dl\tu\ti')
     assert send('dl|u')!=send('dl\tu') and send('dlLu')!=send('dl\tu')
     for d,sym in zip('67890',"';/.,"):
-        v=send('ma'+d)
-        assert v==send('ma'+sym) and v[2] and '〔'+str('67890'.index(d)+1)+'〕' in v[1],(d,v,send('ma'+sym))
+        v=send('m\ta'+d)
+        assert v==send('m\ta'+sym) and v[2] and '〔'+str('67890'.index(d)+1)+'〕' in v[1],(d,v,send('m\ta'+sym))
     key='jsj\ti\tuan\ti'
     assert send(key+'996')==send(key+"..'")==send(key+"9.'")
     assert send(key+"..' ")[0]=='计算机'
     assert send(key+'996\b')==send(key+'99')
     assert send(key+'[')[0]=='计' and send(key+']')[0]=='机'
-    assert send('ma=-')==send('ma') and send('ma=')!=send('ma')
+    assert send('m\ta=-')==send('m\ta') and send('m\ta=')!=send('m\ta')
     assert send('ma\x1b')==('','',[])
-    page=send('ma')[2];assert len(page)==5
-    for i,word in enumerate(page,1):assert send('ma'+str(i))[0]==word
+    page=send('m\ta')[2];assert len(page)==5
+    for i,word in enumerate(page,1):assert send('m\ta'+str(i))[0]==word
     assert send('jsj')[2][0]=='军事家'
     assert (test/(name+'.learn.txt')).read_text('utf8')=='jsj 军事家\n'
     r.RimeSetOption(sid,private,0)
-    assert send('ma2')[0]==page[1]
-    assert send('ma')[2][0]==page[1]
+    assert send('m\ta2')[0]==page[1]
+    assert send('m\ta')[2][0]==page[1]
     assert (test/(name+'.learn.txt')).read_text('utf8').strip().endswith(' '+page[1])
     print('PASS',version,'Tab only, direct/return, both tone rows, paging, privacy, learning')
+def return_finals():
+    prefix='adla\tan\te\ti'
+    for seq in [prefix+'\tan','adla\tn\te\ti\tn']:
+        for end in range(5,len(seq)+1):
+            raw=seq[:end]
+            text,pre,words=send(raw)
+            assert not text and words and pre.endswith('补韵 '+str(raw.count('\t'))+'/4'),(raw,pre,words)
+        assert send(seq+' ')==('安德里安','',[])
+    assert send('adla')[2][0]=='阿德里安'
+    def select(code,word):
+        for _ in range(12):
+            words=send(code)[2]
+            if word in words:return code+str(words.index(word)+1)
+            code+='='
+        raise AssertionError((code,word))
+    first=select('adla~an','安')
+    assert send(first)[1].startswith('安dla')
+    remaining=first+'e\ti\tan'
+    assert send(remaining)[1].startswith('安dla│e│i│〔an〕')
+    after_de=select(remaining,'德')
+    assert send(select(after_de,'里安'))==('安德里安','',[])
+    assert send(first+'e\b')==send(first)
+    for seq in [prefix+'1','adla~an\te\ti1','adla~\tn\te\ti1']:
+        assert send(seq)[1].startswith('安德里'),send(seq)
+        assert send(seq+'an')[1].startswith('安德里a│〔an〕')
+        assert send(seq+'an6 ')==('安德里安','',[]),send(seq+'an6')
+        assert send(seq+'\tn\' ')==('安德里安','',[])
+        assert send(seq+'an6\b')==send(seq+'an')
+        assert send(seq+'an\b\b')==send(seq)
+        assert send(seq+'an\x1b')==('','',[])
+    s='adla~an\te\ti\tan'
+    for i in range(6,len(s)+1):
+        assert send(s[:i]+'\b')==send(s[:i-1]),s[:i]
+    assert send(s+'1\b')==send(s)
+    assert send(s+'~')==send('adla')
+    assert send('adla~an\t\t')==send('adla~an\t')
+    assert send('adla~an\te\ti1n6\b\b\b')==send('adla~an\te\ti')
+    assert send('dl~u\ti')!=send('dl~ui\ti')
+    assert send('rgzn~en\tong1i\teng91')==('人工智能','',[])
+    assert send('rgzn~en\tong1\ti\teng91')==('人工智能','',[])
+    print('adla: progress, zero initials, partial selections, tones and undo PASS')
+
+def strict_return():
+    for code in ['ma','an','ai','ni','xian','nihao','quanfuma','jisuanji','dabuchu','andelian']:
+        text,pre,words=send(code)
+        assert not text and '全拼' not in pre and all(len(w)==len(code) for w in words),(code,pre,words)
+        if code=='ma':assert words and '首字母' in pre
+    assert send('ma~')[1].endswith('1/2')
+    assert send('ma~a\tan')[1].endswith('2/2')
+    assert '马' in send('m\ta/')[2]
+    assert '西安' in send('xa\ti\tan')[2]
+    assert send('jisuanji`')[2][0]=='计算机'
+    assert send('quanfuma')[2][0]=='全复码'
+    assert '你好' in send('nihao')[2]
+    assert '计算机' not in send('jisuanji`')[2]
+    assert send('jsj\ti\tuan\ti')[2][0]=='计算机'
+    print('Strict initials, no syllable fallback, explicit full-pinyin switch PASS')
+
 def advanced():
     a='rgzn\ten\tong\ti\teng'
     k='jsj\ti\tuan\ti'
@@ -93,6 +151,8 @@ def advanced():
         r.RimeClearComposition(sid)
         assert r.RimeSelectSchema(sid,schema.encode())
         opt('private',True)
+        strict_return()
+        return_finals()
         assert send(a+'~')[2][0]=='人工'
         assert send(a+'~1')[1].startswith('人工') and send(a+'~19')[2][0]=='智能'
         assert send(a+'~191')==send(a+'~ . ')==('人工智能','',[])
@@ -121,7 +181,8 @@ def advanced():
     opt('context',False);assert send('zn\ti\teng')[2][0]=='只能'
     assert send('dbc\ta\tu\tu2')[0]=='打不出'
     assert '打不出' in send('dbc')[2] and '打不出' in send('`dabuchu')[2]
-    send('`');assert send('quanfuma1')[0]=='全复码' and send('jisuanji1!')[0]=='计算机'
+    assert send('quanfuma1')[0]=='全复码' and send('jisuanji1!')[0]=='计算机'
+    send('`');assert '打不出' not in send('dabuchu')[2]
     assert send('qfmjsj')[2][0]=='全复码计算机'
     assert send('qfmjsj~')[2][0]=='全复码'
     assert send(a+'~191')[0]=='人工智能'

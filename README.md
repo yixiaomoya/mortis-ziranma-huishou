@@ -1,10 +1,14 @@
-# 全复码 · PC 0.1.1
+# 全复码 · PC 0.1.3
 
 全复码是[墨然回首](https://github.com/yixiaomoya/mortis-ziranma-huishou)的 Windows 小狼毫全拼分支，独立计版，不需要学习双拼键位或另装词库。按 `F4` 选择「全复码·横排」或「全复码·竖排」。
 
-**[下载全复码 PC 0.1.1](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.1.zip) · [安装、按键与例词](./package/mortis_quanfu_docs/README.md) · [数据来源](./package/mortis_quanfu_docs/SOURCES.md)**
+**[全复码 PC 0.1.3 安装包](./全复码-PC-0.1.3.zip?raw=true) · [安装、按键与例词](./package/mortis_quanfu_docs/README.md) · [数据来源](./package/mortis_quanfu_docs/SOURCES.md) · [Android 版](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe)**
 
-试打「计算机」：先输入 `jsj`，需要缩小范围时按 `Tab` 回到首字，依次补 `i`、`uan`、`i`，韵母之间也按 `Tab`。看到目标就选，也可以直接打 `jisuanji`。
+0.1.3：回首模式只按整词首字母查词，不会把 `ma` 当单字拼音，也不会在无候选时自动拆成全拼音节。要直接输入拼音，请按 `Ctrl+\` 切到普通全拼，再按一次切回。
+
+0.1.2：生词逐字补韵时持续显示进度。回首分段后仍可用小写字母和 Tab 补未选字的韵母，例如「安德里安」可打 `adla⇥an⇥e⇥i⇥an`（⇥ 表示 Tab）。
+
+试打「计算机」：先输入 `jsj`，需要缩小范围时按 `Tab` 回到首字，依次补 `i`、`uan`、`i`，韵母之间也按 `Tab`。看到目标就选。仅在普通全拼模式下直接打 `jisuanji`。
 
 ## 构建与测试
 

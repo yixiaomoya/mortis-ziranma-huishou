@@ -1,4 +1,4 @@
--- 全复码·PC 0.1.1 ｜变长全拼回首，Tab 独占分韵
+-- 全复码·PC 0.1.3 ｜纯回首与普通全拼独立查词，Tab 独占分韵
 local M={P={},T={}}
 local id='mortis_quanfu'
 local root=rime_api.get_user_data_dir()..'/'..id..'.'
@@ -147,7 +147,6 @@ local function collect(list,bucket,q,off,rank,pin,limit)
       x.order=#list+1
       x.rank=rank+(x.partial and 1 or 0)
       x.count=(counts[x.py..' '..x.t..' '..x.w] or 0)+(counts[q.input..' '..x.w] or 0)
-      x.direct=q.direct
       x.short=q.short
       x.partial=x.partial or q.short
       list[#list+1]=x
@@ -171,7 +170,7 @@ local function syllabify(s)
 end
 local function reading(q,x,normal)
   local r={input=q.input,t=q.t,body=q.body,f=q.f,h=q.h,fragment=true}
-  if #q.f==0 and (normal or (x and x.direct)) then
+  if normal and #q.f==0 then
     r.parts=x and split(x.py) or syllabify(canonical(q.h))
     if not r.parts then return end
     r.lastshort=x and x.short
@@ -221,13 +220,20 @@ local function combine(q)
                 local key=p.x.w:sub(utf8.offset(p.x.w,-1))..x.w:sub(1,(utf8.offset(x.w,2) or #x.w+1)-1)
                 score=score+0.65*math.log(1+(pairscores[key] or 0))
               end
-              options[#options+1]={x=join(p.x,x),score=score}
+              -- Retain a known long word rather than replacing it with a
+              -- string of high frequency, unrelated single characters.
+              local span=math.max(p.span or 0,#x.t)
+              options[#options+1]={x=join(p.x,x),score=score,span=span}
             end
           end
         end
       end
     end
-    table.sort(options,function(a,b) if a.score==b.score then return a.x.w<b.x.w end;return a.score>b.score end)
+    table.sort(options,function(a,b)
+      if a.span~=b.span and math.max(a.span,b.span)>=3 then return a.span>b.span end
+      if a.score==b.score then return a.x.w<b.x.w end
+      return a.score>b.score
+    end)
     dp[i]={};local seen={}
     for _,p in ipairs(options) do
       if not seen[p.x.w] then dp[i][#dp[i]+1]=p;seen[p.x.w]=true end
@@ -238,16 +244,19 @@ local function combine(q)
 end
 local function lookup(q,normal,st,ctx)
   local list={};local pin=not normal and pins[q.input]
-  if #q.f==0 then
+  -- Only an explicit mode switch enables direct pinyin, completion and
+  -- syllabification. An empty initials bucket is still an initials query.
+  if normal and #q.f==0 then
     local s=canonical(q.h)
     q.direct=true
     collect(list,full[s],q,0,0,pin)
-    if normal and q.t=='' then q.short=true;collect(list,short[s],q,0,2,pin);q.short=nil end
+    if q.t=='' then q.short=true;collect(list,short[s],q,0,2,pin);q.short=nil end
     q.direct=nil
+  else
+    collect(list,heads[q.h],q,0,1,pin)
   end
-  if not normal or #q.f>0 then collect(list,heads[q.h],q,0,1,pin) end
   table.sort(list,better)
-  local r=reading(q,list[1],normal or (#q.f==0 and #list==0))
+  local r=reading(q,list[1],normal)
   if r and (#list==0 or list[1].partial) then
     for _,item in ipairs(combine(r)) do
       local x=item.x;x.pin=pin==x.w
@@ -296,10 +305,24 @@ local function decode(c)
   if not py or #t~=utf8.len(c.text) then return end
   return {w=c.text,t=t,py=py:gsub(' ',"'"),combined=c.comment:find('组',1,true)~=nil}
 end
-local function emit_parts(p,seg,ctx)
+local function pick_display(p,off)
+  local q=p.q
+  local pos=math.max(off+1,#q.f)
+  local text=(p.x and p.x.w or '')..q.h:sub(off+1)
+  for i=off+1,pos do
+    local f=q.f[i] or ''
+    text=text..'│'..(i==pos and '〔'..f..'〕' or f)
+  end
+  local tone=q.t:sub(off+1)
+  return text..' · 分段补韵 '..pos..'/'..#q.h..(tone~='' and ' 调'..tone or '')
+end
+local function emit_parts(p,seg,ctx,pre)
   local off=p.x and #p.x.t or 0
   local q=p.q
   if off==#q.h then yield(Candidate(id..'_word',seg.start,seg._end,p.x.w,''));return end
+  -- A prefix offered alongside whole words is not yet a selection. Keep
+  -- displaying the actual input, even when there is no whole-word match.
+  if not pre and not q.parts then pre=pick_display(p,off) end
   local longest=#q.h-math.max(1,off)
   for n=longest,1,-1 do
     local seen={}
@@ -308,7 +331,7 @@ local function emit_parts(p,seg,ctx)
       if not seen[key] then
         seen[key]=true
         local c=Candidate(id..'_part',seg.start,seg._end,x.w,comment(x))
-        c.preedit=(p.x and p.x.w or '')..'〔'..x.py:gsub("'",' ')..'〕 '..q.h:sub(off+n+1)..' · 分段 '..(off+1)..'/'..#q.h
+        c.preedit=pre or (p.x and p.x.w or '')..'〔'..x.py:gsub("'",' ')..'〕 '..q.h:sub(off+n+1)..' · 分段 '..(off+1)..'/'..#q.h
         yield(c)
       end
     end
@@ -323,11 +346,11 @@ function M.T.func(input,seg,env)
   local q=parse(input);if not q then return end
   local normal=ctx:get_option(mode)
   local list,r=lookup(q,normal,st,ctx)
-  local pre=ctx.caret_pos==#ctx.input and mark(q,normal or (list[1] and list[1].direct)) or input
+  local pre=ctx.caret_pos==#ctx.input and mark(q,normal) or input
   for _,x in ipairs(list) do
     local c=Candidate(id,seg.start,seg._end,x.w,comment(x));c.preedit=pre;yield(c)
   end
-  if r and (normal or #q.f>0) then emit_parts({q=r},seg,ctx) end
+  if r and (normal or #q.f>0) then emit_parts({q=r},seg,ctx,pre) end
 end
 
 function M.P.init(env)
@@ -370,13 +393,42 @@ function M.P.fini(env)
 end
 
 local function begin_pick(ctx,st,q,normal)
-  local list,r=lookup(q,normal,st,ctx)
-  if not r then r=reading(q,list[1],normal) end
+  local _,r=lookup(q,normal,st,ctx)
   if not r then return end
   for i=1,#r.h do if not fragments(r,i-1,1,false)[1] then return end end
   return {q=r,history={}}
 end
-local function snapshot(p) p.history[#p.history+1]={x=p.x,t=p.q.t} end
+local function snapshot(p)
+  -- Field arrays are copy-on-write. The underlying Rime input stays intact
+  -- so exiting the picker restores exactly what was typed before entry.
+  p.history[#p.history+1]={x=p.x,t=p.q.t,f=p.q.f}
+end
+local function edit_final(p,ch)
+  local q=p.q
+  if q.parts then return end
+  local off=p.x and #p.x.t or 0
+  local f={table.unpack(q.f)}
+  -- The user may have chosen a multi-character prefix on initials alone.
+  -- Skip those slots, but never skip an unselected, empty field.
+  while #f<off do f[#f+1]='' end
+  local pos=math.max(off+1,#f)
+  if pos>#q.h then return end
+  if ch=='\t' then
+    if f[pos]=='' then return end
+    if f[pos] then pos=pos+1 end
+    if pos>#q.h then return end
+    f[pos]=''
+  else
+    f[pos]=(f[pos] or '')..ch
+  end
+  local old=q.f;q.f=f
+  -- Closing a partial field needs an exact syllable. Reject edits that
+  -- would leave the picker without a valid pronunciation for this slot.
+  local ok=fragments(q,pos-1,1,false)[1] and
+           (ch~='\t' or pos==off+1 or fragments(q,pos-2,1,false)[1])
+  q.f=old
+  if ok then snapshot(p);q.f=f end
+end
 local function choose(ctx,st,code,q,normal)
   if code~=32 and code~=65293 and (code<49 or code>53) then return false end
   if not ctx:has_menu() then return false end
@@ -462,13 +514,15 @@ function M.P.func(key,env)
   if p then
     if code==65288 then
       local old=table.remove(p.history)
-      if old then p.x=old.x;p.q.t=old.t else st.pick=nil end
+      if old then p.x=old.x;p.q.t=old.t;p.q.f=old.f else st.pick=nil end
     elseif digit then
       local off=math.max(p.x and #p.x.t or 0,#p.q.t)
       if off<#p.q.h then
         snapshot(p);p.q.t=p.q.t..string.rep('?',off-#p.q.t)..digits[digit]
         if not fragments(p.q,off,1,false)[1] then p.q.t=table.remove(p.history).t end
       end
+    elseif code==0xff09 then edit_final(p,'\t')
+    elseif not shift and ch:match('%l') then edit_final(p,ch)
     elseif code==45 or code==61 or (code>=65361 and code<=65366) then return 2
     else return 1 end
     ctx:refresh_non_confirmed_composition();return 1

@@ -1,10 +1,10 @@
 schema:
   schema_id: mortis_quanfu
   name: 全复码·横排
-  version: '0.1.1'
+  version: '0.1.3'
   author: [逸筱墨]
   icon: icons/mortis_quanfu.ico
-  description: 全拼回首。先打首字母，Tab 进入补韵，Tab 分隔各韵；支持符号和数字补调。
+  description: 回首模式每个首字母代表一个字，Tab 分韵；普通全拼请用 Ctrl+\ 切换。
 switches:
   - { name: ascii_mode, reset: 0, states: [中文, 西文] }
   - { name: mortis_quanfu_normal, reset: 0, states: [回首模式, 普通全拼] }
