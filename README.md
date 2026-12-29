@@ -4,6 +4,8 @@
 
 **作者：逸筱墨** · QQ：2968562011 · 自有代码及文档采用 [MIT License](LICENSE)
 
+**习惯小鹤双拼？** 前往 [归鹤码·PE（小鹤双拼）](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) 下载 CJ 输入法导入包，查看键位和使用说明。
+
 | 平台 | 下载 | 说明 |
 |---|---|---|
 | Android · CJ 输入法 | **[PE 0.1.2 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.2/mortis-ziranma-huishou-PE-0.1.2.zip)** | [PE 专页](PE/README.md) · [韵母注释开关和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
