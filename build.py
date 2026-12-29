@@ -32,19 +32,25 @@ for path in (module, manual):
         if version not in stream.readline().replace('｜', ' ').split():
             raise ValueError(f'{path.name} 标题版本与方案不一致：{version}')
 
-# CJIME V2.8 只向 external 方案转发数字行编码。复用主方案，避免复制规则与词表。
-digits = f'''__include: {name}.schema:/
+# All four entries need CJIME V2.8 external digit routing. Keep the old digits ID.
+def entry(suffix, title, description):
+    return f'''__include: {name}.schema:/
 schema:
-  schema_id: {name}_digits
-  name: 归鹤码·PE·数字行
+  schema_id: {name}{suffix}
+  name: 归鹤码·PE·{title}
   version: '{version}'
   language: zh
   input_scheme: external
   author: [逸筱墨]
-  description: 数字行兼容入口，1–5 选词，6–0 补调。与主方案共用小鹤双拼键位提示和词频。
+  description: {description}。1–5 选词，6–0 补调，与主方案共用词频。
 '''
+
+variants = [('_digits', '数字行', '兼容旧入口，显示小鹤双拼注释'),
+            ('_plain', '无注释', '使用宿主键盘'),
+            ('_digits_plain', '数字行·无注释', '兼容旧入口，使用宿主键盘')]
 with ZipFile(archive, 'w', ZIP_DEFLATED, compresslevel=9) as z:
     for path in files:
         z.write(path, path.relative_to(package).as_posix())
-    z.writestr(f'{name}_digits.schema.yaml', digits)
+    for suffix, title, description in variants:
+        z.writestr(f'{name}{suffix}.schema.yaml', entry(suffix, title, description))
 print(archive, archive.stat().st_size)

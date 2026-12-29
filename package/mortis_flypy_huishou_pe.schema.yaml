@@ -1,11 +1,11 @@
 schema:
   schema_id: mortis_flypy_huishou_pe
   name: 归鹤码·PE
-  version: '0.1.1'
+  version: '0.1.3'
   language: zh
-  input_scheme: double_pinyin
+  input_scheme: external
   author: [逸筱墨]
-  description: 小鹤双拼，先声后韵。下方角标提示可开关韵母，QWERT 补调，L 锁字或分段。
+  description: 小鹤双拼，先声后韵。切换到无注释入口可用宿主键盘。1–5 选词，6–0 或 QWERT 补调，L 锁字或分段。
 switches:
   - name: ascii_mode
     reset: 0

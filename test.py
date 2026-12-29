@@ -16,17 +16,38 @@ with ZipFile(apk) as z:
 version=re.search(r"version: '([0-9.]+)'",(here/'package'/f'{name}.schema.yaml').read_text('utf8'))[1]
 with ZipFile(here/f'归鹤码-PE-{version}.zip') as z:
     assert z.testzip() is None
-    assert [f for f in z.namelist() if f.endswith('.schema.yaml')]==[f'{name}.schema.yaml',f'{digits}.schema.yaml']
-    for entry,kind in [(name,'double_pinyin'),(digits,'external')]:
-        meta=yaml.safe_load(z.read(f'{entry}.schema.yaml'))['schema']
-        assert meta['name']==('归鹤码·PE' if entry==name else '归鹤码·PE·数字行')
-        assert (meta['schema_id'],meta['version'],meta['language'],meta['input_scheme'])==(entry,version,'zh',kind)
+    entries={name:'',digits:'·数字行',name+'_plain':'·无注释',digits+'_plain':'·数字行·无注释'}
+    schemas={entry+'.schema.yaml' for entry in entries}
+    notices={'LICENSE','SOURCES.md','手机使用说明.md'} | {
+        'LICENSE-'+n+'.txt' for n in ('GPL-3.0','LGPL-3.0','Unicode','pinyin-data','phrase-pinyin-data','pypinyin','jieba')}
+    files=schemas | {name+'.txt','lua/'+name+'.lua','xime.custom.yaml'} | {'mortis_flypy_pe_docs/'+n for n in notices}
+    assert len(z.namelist())==len(files) and set(z.namelist())==files
+    for entry,title in entries.items():
+        obj=yaml.safe_load(z.read(entry+'.schema.yaml'))
+        meta=obj['schema']
+        assert meta['name']=='归鹤码·PE'+title
+        assert (meta['schema_id'],meta['version'],meta['language'],meta['input_scheme'])==(entry,version,'zh','external')
+        if entry!=name:assert obj['__include']==name+'.schema:/'
     keyboard=yaml.safe_load(z.read('xime.custom.yaml'))['keyboard']
-    labels='iu ei e uan/üan ue/üe un/ün sh·u ch·i o/uo ie a ong/iong ai en eng ang an ing/uai iang/uang ou ia/ua ao zh·ü/ui in iao ian'.split()
-    expected={k:{'swipe_down':{'label':label,'display':'key','action':'none'}}
-              for k,label in zip('qwertyuiopasdfghjklzxcvbnm',labels)}
-    assert len(expected)==26 and keyboard=={'qwerty':{'keys':expected}}
-    print('CJIME schema metadata and 26 display-only lower hints PASS')
+    assert set(keyboard)=={'qwerty_flypy_pe_hints'}
+    section=keyboard['qwerty_flypy_pe_hints']
+    assert section['schemas']==[name,digits] and section['geometry']['shift_key'] is True
+    assert section['button_layout']=='standard'
+    layout=['qwertyuiop','asdfghjkl','zxcvbnm']
+    assert section['layout']['rows']==list(map(list,layout))
+    keys=section['keys'];letters=''.join(layout)
+    assert set(keys)==set(letters)
+    # Flypy keyboard: each pair lists upper and lower hints, not Ziranma finals.
+    top='- - - üan üe ün sh ch uo - - iong - - - - - uai uang ou ua - zh - - -'.split()
+    bottom='iu ei e uan ue un u i o ie a ong ai en eng ang an ing iang - ia ao ü/ui in iao ian'.split()
+    for k,up,down in zip(letters,top,bottom,strict=True):
+        expected={'tap':{'label':k,'value':k},'long_press':{'values':[k,k.upper()]}}
+        for pos,label in [('swipe_up',up),('swipe_down',down)]:
+            if label!='-':
+                assert 0<len(label)<=4
+                expected[pos]={'label':label,'display':'key','action':'none'}
+        assert keys[k]==expected,(k,keys[k])
+    print('Archive manifest, four entries, isolated keyboard and all Flypy hints PASS')
     rows=z.read(name+'.txt').decode('utf8').splitlines()
     rows=[row for row in rows if not row.startswith('!')]
     assert rows==sorted(set(rows))
@@ -41,11 +62,13 @@ with ZipFile(here/f'归鹤码-PE-{version}.zip') as z:
     assert direct==expected_direct
     print('Sorted R/D indexes and word lengths PASS')
     for f in z.namelist():
-        if f==f'{digits}.schema.yaml':continue
+        if f in schemas and f!=name+'.schema.yaml':continue
         assert f in (f'{name}.schema.yaml',f'{name}.txt',f'lua/{name}.lua','xime.custom.yaml') or f.startswith('mortis_flypy_pe_docs/')
         assert z.read(f)==(here/'package'/f).read_bytes()
     z.extractall(test)
-(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: '+name+'\n  - schema: '+digits+'\npunctuator:\n  full_shape: {}\n  half_shape:\n    ",": "，"\n    ".": "。"\n',encoding='utf8')
+(test/'default.yaml').write_text(yaml.safe_dump({
+    'config_version':'1','schema_list':[{'schema':entry} for entry in entries],
+    'punctuator':{'full_shape':{},'half_shape':{',':'，','.':'。'}}},allow_unicode=True),encoding='utf8')
 (test/'custom_phrase.txt').write_text('专属短语\txabc\t500\n',encoding='utf8')
 import atexit
 atexit.register(os.chdir,here)
@@ -92,30 +115,43 @@ def verify():
     def compiled_schema(entry):
         return next((test/d/f'{entry}.schema.yaml').read_text('utf8') for d in ('test','build') if (test/d/f'{entry}.schema.yaml').exists())
     main=yaml.safe_load(compiled_schema(name))
-    compiled=compiled_schema(digits)
-    compat=yaml.safe_load(compiled)
-    assert main['schema']['input_scheme']=='double_pinyin' and compat['schema']['input_scheme']=='external'
-    for section in ('engine','speller','translator','menu','switches'):
-        assert main[section]==compat[section],section
-    assert key('jsjiri')[2][0]=='计算机'
-    assert r.RimeSelectSchema(sid,digits.encode())
-    option('private',True)  # Keep the baseline ranking intact for the main schema.
-    assert key('bu2')[0]=='补上'
+    for entry in entries:
+        cfg=yaml.safe_load(compiled_schema(entry))
+        assert cfg['schema']['input_scheme']=='external' and cfg['schema']['schema_id']==entry
+        assert cfg['schema']['version']==version and cfg['translator']['prism']==name
+        for field in ('engine','speller','translator','menu','switches'):
+            assert main[field]==cfg[field],(entry,field)
+        assert cfg['engine']['processors'][0]=='lua_processor@*'+name+'*P'
+        assert all(k in compiled_schema(entry) for k in ('cylm_model.lm','t9_rerank','rime_ice'))
+        # CJIME V2.8 external 26-key routing with an active candidate menu.
+        numbers='1234567890'
+        def routed(select):
+            return ''.join(d for d in numbers if d in cfg['speller']['alphabet'] and d not in (select or numbers))
+        assert routed('12345')=='67890' and not routed('')
+        assert cfg['menu']['alternative_select_keys']=='!@#$%' and routed(cfg['menu']['alternative_select_keys'])==numbers
+        r.RimeClearComposition(sid)
+        assert r.RimeSelectSchema(sid,entry.encode())
+        option('private',True)
+        for digit in numbers:
+            # A declined key is passed back to the frontend, not a composition.
+            handled=r.RimeProcessKey(sid,ord(digit),0)
+            co=Commit(c.sizeof(Commit)-4);text=''
+            if r.RimeGetCommit(sid,c.byref(co)):
+                text=co.text.decode();r.RimeFreeCommit(c.byref(co))
+            assert not view()[0] and (text==digit or (not handled and not text)),(entry,digit,handled,text)
+        assert key('hxdk')[2][0]=='还行' and key('xhupnelb')[2][0]=='小鹤双拼'
+        page=key('bu')[2];assert len(page)==5
+        for pos,word in enumerate(page,1):assert key('bu'+str(pos))[0]==word
+        for pos,(num,cap) in enumerate(zip('67890','QWERT'),1):
+            result=key('ma'+num)
+            assert result[1]=='ma'+str(pos) and result==key('ma'+cap)
+        assert key('jsjiri996')==key('jsjiriRRQ')==key('jsjiriR96')
+        assert key('jsjiriRRQ\b')==key('jsjiri99')
+        assert key('rgvnLfsigL1R1')[0]=='人工智能'
+        assert key('rgvnLfsigL1\b')==key('rgvnLfsigL')
+        print(entry,'Rime input, Shift aliases, undo and simulated digit routing PASS')
+    r.RimeClearComposition(sid)
     assert r.RimeSelectSchema(sid,name.encode())
-    print('Switch between both PE schemas PASS')
-    assert all(k in compiled for k in ['cylm_model.lm','t9_rerank','1234567890','external','rime_ice'])
-    # CJIME V2.8 ImeKeyRouter.shouldRouteExternalDigitToRime: ordinary
-    # external 26-key input with candidates, no recognizer prefix.
-    def field(key):
-        match=re.search(r'^  '+key+r': (.+)$',compiled,re.M)
-        return match[1].strip().strip("\"'") if match else ''
-    alphabet=field('alphabet')
-    def forwarded(select_keys):
-        keys=select_keys or '1234567890'
-        return ''.join(d for d in '1234567890' if d in alphabet and d not in keys)
-    assert forwarded('12345')=='67890' and not forwarded('')
-    assert forwarded(field('alternative_select_keys'))=='1234567890'
-    print('CJIME V2.8 digit routing simulation PASS: 1234567890')
     option('private',True)
     examples=[('hxdk','hdxk','还行'),('uplb','ulpb','双拼'),('xhne','xnhe','小鹤'),
               ('xhupnelb','xnheulpb','小鹤双拼'),('nhic','nihc','你好')]
@@ -189,7 +225,14 @@ def verify():
     assert key('jsj2')[0]=='减速机'
     assert '减速机' in (test/(name+'.words.txt')).read_text('utf8')
     assert key('rgfs1')[0]=='人工';assert key('vnig')[2][0]=='智能',view()
-    print('tap, top-up, host vocabulary, custom phrase, privacy, learning, context PASS')
+    # A host-only choice learned in the main schema must now be available offline.
+    for entry in entries:
+        r.RimeClearComposition(sid)
+        assert r.RimeSelectSchema(sid,entry.encode())
+        option('private',True);option('local',True)
+        assert '减速机' in key('jsj')[2],entry
+    assert not list(test.glob('mortis_ziranma_huishou_pe.*.txt'))
+    print('tap, top-up, host vocabulary, custom phrase, privacy, shared learning, context PASS')
 try:verify()
 finally:
     r.RimeDestroySession(sid);r.RimeFinalize();os.chdir(here);temp.cleanup()
