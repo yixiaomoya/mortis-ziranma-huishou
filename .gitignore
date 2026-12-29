@@ -1,0 +1,10 @@
+__pycache__/
+*.learn.txt
+*.pins.txt
+*.words.txt
+*.userdb.*
+*.custom.yaml
+*.pyc
+*.userdb/
+build/
+*.log

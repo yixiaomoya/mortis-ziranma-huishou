@@ -1,0 +1,134 @@
+"""Run actual librime sessions without loading personal data."""
+import ctypes as c
+import os, sys, tempfile
+from pathlib import Path
+from zipfile import ZipFile
+from build import archive, name, package, files, runtime, version
+
+tmp = tempfile.TemporaryDirectory(prefix='quanfu_pc_')
+test = Path(tmp.name)
+with ZipFile(archive) as z:
+    assert z.testzip() is None and sorted(z.namelist())==sorted(files)
+    for f in files:
+        assert z.read(f)==(package/f).read_bytes()
+    for f in runtime:
+        src=Path(sys.argv[1]) if len(sys.argv)>1 else package
+        data=(src/f).read_bytes()
+        assert data==z.read(f),f
+        (test/f).parent.mkdir(exist_ok=True)
+        (test/f).write_bytes(data)
+(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: mortis_quanfu\n  - schema: mortis_quanfu_vertical\nswitcher:\n  hotkeys: [F4]\npunctuator:\n  half_shape:\n    ",": "，"\n    ".": "。"\n',encoding='utf8')
+(test/(name+'.learn.txt')).write_text('jsj 军事家\n',encoding='utf8')
+old=Path.cwd()
+os.chdir(test)
+r=c.CDLL(os.environ.get('RIME_DLL',r'C:\Program Files\Rime\weasel-0.18.0\rime.dll'))
+S=c.c_char_p;I=c.c_int;V=c.c_void_p
+class Traits(c.Structure):_fields_=[('n',I)]+[(k,S) for k in 'abcdef']+[('modules',V),('level',I),('log',S),('p',S),('d',S)]
+class Candidate(c.Structure):_fields_=[('text',S),('comment',S),('v',V)]
+class Context(c.Structure):_fields_=[('sz',I)]+[(k,I) for k in 'abcd']+[('pre',S)]+[(k,I) for k in 'efghn']+[('cands',c.POINTER(Candidate)),('keys',S),('preview',S),('labels',V)]
+class Commit(c.Structure):_fields_=[('sz',I),('text',S)]
+t=Traits(c.sizeof(Traits)-4,bytes(test),bytes(test),b'Test',b'test',b'1',b'rime.test',None,2,b'')
+r.RimeSetup(c.byref(t));r.RimeInitialize(c.byref(t));r.RimeStartMaintenance(1);r.RimeJoinMaintenanceThread()
+r.RimeCreateSession.restype=V;sid=V(r.RimeCreateSession());assert sid.value
+
+def send(keys):
+    r.RimeClearComposition(sid)
+    text=''
+    for ch in keys:
+        k,m={'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\x1b':(0xff1b,0),'`':(92,4),'@':(59,4),'!':(106,4),'_':(0xff54,0)}.get(ch,(ord(ch),int(ch.isupper())))
+        r.RimeProcessKey(sid,k,m)
+        co=Commit(c.sizeof(Commit)-4)
+        if r.RimeGetCommit(sid,c.byref(co)):
+            text+=co.text.decode(); r.RimeFreeCommit(c.byref(co))
+    ctx=Context(c.sizeof(Context)-4);words=[];pre=''
+    if r.RimeGetContext(sid,c.byref(ctx)):
+        pre=(ctx.pre or b'').decode()
+        words=[ctx.cands[i].text.decode() for i in range(ctx.n)]
+        r.RimeFreeContext(c.byref(ctx))
+    return text,pre,words
+
+def check():
+    assert r.RimeSelectSchema(sid,name.encode())
+    private=(name+'_private').encode()
+    r.RimeSetOption(sid,private,1)
+    assert not r.RimeProcessKey(sid,0xff09,0)
+    assert send('.')[0]=='。' and send(',')[0]=='，'
+    for code,word in [('qfm','全复码'),('qfm\tuan','全复码'),('qfm\tuan\tu\ta','全复码'),('quanfuma','全复码'),
+                      ('jsj','计算机'),('jsj\ti\tuan\ti','计算机'),('jisuanji','计算机'),
+                      ('dl\tu\ti','独立'),('dl\tui\ti','对立'),('zg\tong\tuo','中国'),('zg\thong\tuo','中国'),
+                      ('xa\ti\tan','西安'),('ne\tv\ter','女儿'),('hx\tai\ting','还行'),('bs\tu\tang','补上'),
+                      ('rgzn\ten\tong\ti\teng','人工智能'),('nhm\ti\tao\ta880','你好吗')]:
+        v=send(code);print(repr(code),v,flush=True)
+        assert not v[0] and word in v[2],(code,v)
+        assert send(code+str(v[2].index(word)+1))[0]==word
+    assert '对立' not in send('dl\tu\t')[2] and '独立' not in send('dl\tui\t')[2]
+    assert send('dl\tu\t\b')==send('dl\tu')
+    assert send('dl\t\tu')==send('dl\tu')
+    assert send('dl\tu\ti\t')==send('dl\tu\ti')
+    assert send('dl|u')!=send('dl\tu') and send('dlLu')!=send('dl\tu')
+    for d,sym in zip('67890',"';/.,"):
+        v=send('ma'+d)
+        assert v==send('ma'+sym) and v[2] and '〔'+str('67890'.index(d)+1)+'〕' in v[1],(d,v,send('ma'+sym))
+    key='jsj\ti\tuan\ti'
+    assert send(key+'996')==send(key+"..'")==send(key+"9.'")
+    assert send(key+"..' ")[0]=='计算机'
+    assert send(key+'996\b')==send(key+'99')
+    assert send(key+'[')[0]=='计' and send(key+']')[0]=='机'
+    assert send('ma=-')==send('ma') and send('ma=')!=send('ma')
+    assert send('ma\x1b')==('','',[])
+    page=send('ma')[2];assert len(page)==5
+    for i,word in enumerate(page,1):assert send('ma'+str(i))[0]==word
+    assert send('jsj')[2][0]=='军事家'
+    assert (test/(name+'.learn.txt')).read_text('utf8')=='jsj 军事家\n'
+    r.RimeSetOption(sid,private,0)
+    assert send('ma2')[0]==page[1]
+    assert send('ma')[2][0]==page[1]
+    assert (test/(name+'.learn.txt')).read_text('utf8').strip().endswith(' '+page[1])
+    print('PASS',version,'Tab only, direct/return, both tone rows, paging, privacy, learning')
+def advanced():
+    a='rgzn\ten\tong\ti\teng'
+    k='jsj\ti\tuan\ti'
+    def opt(s,on):r.RimeSetOption(sid,(name+'_'+s).encode(),int(on))
+    for schema in [name,name+'_vertical']:
+        r.RimeClearComposition(sid)
+        assert r.RimeSelectSchema(sid,schema.encode())
+        opt('private',True)
+        assert send(a+'~')[2][0]=='人工'
+        assert send(a+'~1')[1].startswith('人工') and send(a+'~19')[2][0]=='智能'
+        assert send(a+'~191')==send(a+'~ . ')==('人工智能','',[])
+        assert send(a+'~19\b')==send(a+'~1') and send(a+'~1\b')==send(a+'~')
+        assert send(a+'~1\x1b')==('','',[]) and send(a+'~~')==send(a)
+        assert send(k+'w')[0]=='计算机' and send(k+'w')[1].startswith('〔w〕')
+        assert send(k+'RRQ')==send(k+"..'")==send(k+'996')
+        assert send('rgzn\t7697en\tong\ti\teng')==send(a+'7697')
+        assert send('rgzn\t7697en\b')==send('rgzn\t7697e')
+        assert not send('jsj')[0] and not send('dl\tui\tian')[0]
+        assert send('jsjB')[0] and '〔b〕' in send('jsjB')[1]
+        opt('manual',True);assert not send(k+'w')[0];opt('manual',False)
+        assert send('`nih')[2][0]=='你好' and not send('nh')[2]
+        assert send('rengongzhineng~191')[0]=='人工智能'
+        assert send('`nh')[2]
+        assert '打不出' in send('dbc\ta\tu\tu')[2] and '是这样' in send('szy\ti\te\tang')[2]
+        assert (test/(name+'.learn.txt')).read_text('utf8').count('\n')==2
+        assert not (test/(name+'.words.txt')).exists()
+        print(schema,'segment, undo, top-up, modes and private PASS',flush=True)
+    opt('private',False)
+    initial=send('hx\tai\ting')[2]
+    assert send('hx\tai\ting_@')[2][0]==initial[1]
+    assert send('hx\tai\ting@')[2]==initial
+    assert send('rg\ten\tong1')[0]=='人工'
+    assert send('zn\ti\teng')[2][0]=='智能'
+    opt('context',False);assert send('zn\ti\teng')[2][0]=='只能'
+    assert send('dbc\ta\tu\tu2')[0]=='打不出'
+    assert '打不出' in send('dbc')[2] and '打不出' in send('`dabuchu')[2]
+    send('`');assert send('quanfuma1')[0]=='全复码' and send('jisuanji1!')[0]=='计算机'
+    assert send('qfmjsj')[2][0]=='全复码计算机'
+    assert send('qfmjsj~')[2][0]=='全复码'
+    assert send(a+'~191')[0]=='人工智能'
+    assert '人工智能' in (test/(name+'.words.txt')).read_text('utf8')
+    assert r.RimeSelectSchema(sid,name.encode())
+    assert send('qfmjsj')[2][0]=='全复码计算机'
+    print('pin, context, custom, merge, layout sharing PASS')
+try:check();advanced()
+finally:
+    r.RimeDestroySession(sid);r.RimeFinalize();os.chdir(old);tmp.cleanup()

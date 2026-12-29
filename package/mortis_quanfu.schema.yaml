@@ -1,0 +1,80 @@
+schema:
+  schema_id: mortis_quanfu
+  name: 全复码·横排
+  version: '0.1.1'
+  author: [逸筱墨]
+  icon: icons/mortis_quanfu.ico
+  description: 全拼回首。先打首字母，Tab 进入补韵，Tab 分隔各韵；支持符号和数字补调。
+switches:
+  - { name: ascii_mode, reset: 0, states: [中文, 西文] }
+  - { name: mortis_quanfu_normal, reset: 0, states: [回首模式, 普通全拼] }
+  - { name: mortis_quanfu_manual, reset: 0, states: [自动顶屏, 手动确认] }
+  - { name: mortis_quanfu_private, reset: 0, states: [调频, 暂停学习] }
+  - { name: mortis_quanfu_context, reset: 1, states: [原始排序, 上下文重排] }
+engine:
+  processors: [ascii_composer, 'lua_processor@*mortis_quanfu*P', key_binder, speller, selector, navigator, punctuator, express_editor]
+  segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
+  translators: ['lua_translator@*mortis_quanfu*T', punct_translator]
+speller:
+  # The internal separator is inserted exclusively by the Tab handler.
+  alphabet: "abcdefghijklmnopqrstuvwxyz67890|"
+  initials: abcdefghijklmnopqrstuvwxyz
+menu:
+  page_size: 5
+style:
+  color_scheme: mortis_quanfu_jade
+  color_scheme_dark: mortis_quanfu_jade
+  font_face: 'Segoe UI:0020:007F, SimSun, Microsoft YaHei UI'
+  font_point: 16
+  label_font_face: 'Segoe UI'
+  label_font_point: 10
+  label_format: '%s'
+  comment_font_face: 'Segoe UI, Microsoft YaHei UI'
+  comment_font_point: 10
+  horizontal: true
+  inline_preedit: false
+  preedit_type: composition
+  layout:
+    type: horizontal
+    align_type: center
+    min_width: 0
+    max_width: 960
+    min_height: 0
+    border: 1
+    margin_x: 14
+    margin_y: 10
+    spacing: 8
+    candidate_spacing: 21
+    hilite_spacing: 5
+    hilite_padding_x: 3
+    hilite_padding_y: 2
+    corner_radius: 4
+    hilited_corner_radius: 0
+    shadow_radius: 0
+    shadow_offset_x: 0
+    shadow_offset_y: 0
+preset_color_schemes:
+  mortis_quanfu_jade:
+    name: 全复 · 青玉
+    color_format: argb
+    back_color: 0xFAFAF6
+    border_color: 0xD7DFDB
+    text_color: 0x51645F
+    hilited_text_color: 0x51645F
+    hilited_back_color: 0xFAFAF6
+    candidate_text_color: 0x1B2825
+    candidate_back_color: 0xFAFAF6
+    hilited_candidate_text_color: 0x00665A
+    hilited_candidate_back_color: 0xFAFAF6
+    label_color: 0x77847F
+    hilited_label_color: 0x00665A
+    comment_text_color: 0x65736E
+    hilited_comment_text_color: 0x00665A
+key_binder:
+  bindings:
+    - { when: has_menu, accept: minus, send: Page_Up }
+    - { when: has_menu, accept: equal, send: Page_Down }
+ascii_composer:
+  switch_key: { Shift_L: noop, Shift_R: noop, Caps_Lock: clear }
+punctuator:
+  import_preset: default
