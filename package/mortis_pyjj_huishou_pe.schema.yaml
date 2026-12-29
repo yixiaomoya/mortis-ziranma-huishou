@@ -1,0 +1,107 @@
+schema:
+  schema_id: mortis_pyjj_huishou_pe
+  name: 回音码·PE
+  version: '0.1.0'
+  language: zh
+  # CJIME V2.8 只向 external 透传组码数字和符号；键位注释由包内布局提供。
+  input_scheme: external
+  author: [逸筱墨]
+  description: 拼音加加双拼，先声后韵，1–5 选号，6–0 或大写 QWERT 补调，大写 L 锁字或分段。
+switches:
+  - name: ascii_mode
+    reset: 0
+    states: [中文, 西文]
+  - name: mortis_pyjj_huishou_pe_normal
+    reset: 0
+    states: [回首, 普通拼音加加]
+  - name: mortis_pyjj_huishou_pe_manual
+    reset: 0
+    states: [自动顶屏, 手动确认]
+  - name: mortis_pyjj_huishou_pe_private
+    reset: 0
+    states: [调频, 暂停学习]
+  - name: mortis_pyjj_huishou_pe_context
+    reset: 1
+    states: [原始排序, 上下文重排]
+  - name: mortis_pyjj_huishou_pe_local
+    reset: 0
+    states: [宿主扩词, 仅本地核心]
+engine:
+  processors: ['lua_processor@*mortis_pyjj_huishou_pe*P', ascii_composer, key_binder, speller, selector, navigator, punctuator, express_editor]
+  segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
+  translators: ['lua_translator@*mortis_pyjj_huishou_pe*T', punct_translator]
+speller:
+  alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';/.,[]-="
+  initials: abcdefghijklmnopqrstuvwxyz
+  delimiter: " '"
+  algebra:
+    - erase/^(xx|[A-Z]+|m|n|ng|hm|hng)$/
+    # Always two keys. For a/e both the repeated head and o-prefix are legal.
+    - derive/^([ae].*)$/o$1/
+    - xform/^([ae])/$1$1/
+    - xform/^(o|ou)$/o$1/
+    - derive/^([jqxy])u$/$1v/
+    - xform/^zh/V/
+    - xform/^ch/U/
+    - xform/^sh/I/
+    - xform/iu$/N/
+    - xform/[iu]a$/B/
+    - xform/(er|ing)$/Q/
+    - xform/[uv]an$/C/
+    - xform/([uv]e|uai)$/X/
+    - xform/uo$/O/
+    - xform/[uv]n$/Z/
+    - xform/i?ong$/Y/
+    - xform/[iu]ang$/H/
+    - xform/en$/R/
+    - xform/eng$/T/
+    - xform/ang$/G/
+    - xform/ian$/J/
+    - xform/an$/F/
+    - xform/iao$/K/
+    - xform/ao$/D/
+    - xform/ai$/S/
+    - xform/ei$/W/
+    - xform/ie$/M/
+    - xform/ui$/V/
+    - xform/ou$/P/
+    - xform/in$/L/
+    - xlit/QWERTYUIOPASDFGHJKLZXCVBNM/qwertyuiopasdfghjklzxcvbnm/
+    - abbrev/^([a-z])[a-z]$/$1/
+translator:
+  dictionary: rime_ice
+  prism: mortis_pyjj_huishou_pe
+  user_dict: rime_ice
+  enable_user_dict: true
+  enable_sentence: true
+  enable_completion: false
+  enable_word_completion: false
+  enable_correction: false
+  spelling_hints: 16
+  always_show_comments: true
+  max_sentences: 4
+# 让 CJ 的脚本译器读取当前安装版本的参数，而非另发模型。
+cylm:
+  __include: rime_ice.schema:/cylm
+t9:
+  __include: rime_ice.schema:/t9
+custom_phrase:
+  dictionary: ''
+  user_dict: custom_phrase
+  db_class: stabledb
+  enable_completion: false
+  enable_sentence: false
+menu:
+  page_size: 5
+  # 两个入口均使用此配置。CJIME V2.8 会拦截原生选词数字，
+  # 由前置 Lua 处理 1–5；不能留空，否则 CJ 会回退到 1234567890。
+  alternative_select_keys: '!@#$%'
+  alternative_select_labels: ['1', '2', '3', '4', '5']
+key_binder:
+  bindings:
+    - { when: has_menu, accept: minus, send: Page_Up }
+    - { when: has_menu, accept: equal, send: Page_Down }
+ascii_composer:
+  switch_key: { Shift_L: noop, Shift_R: noop }
+punctuator:
+  import_preset: default
