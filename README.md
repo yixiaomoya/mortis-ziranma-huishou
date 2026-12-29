@@ -1,6 +1,6 @@
 # 墨然回首
 
-墨然回首是一组基于 Rime 的双拼方案：**先打整词声母，再按字序补韵，看到目标词就选。**
+墨然回首是一组基于 Rime 的双拼和全拼输入方案：**先打整词的声母或首字母，再按字序补韵，看到目标词就选。**
 
 **试打「计算机」**（自然码键位）：先打 `jsj`，没看到就接着打 `iri`，得到 `jsjiri`。仍有重码时，电脑或手机「数字行」入口可按 `9` 给「计」补四声。
 
@@ -8,7 +8,7 @@
 
 ## 下载与安装
 
-**Android** 用 [CJ 输入法](https://github.com/onlyjco/CJIME)（CJIME V2.8，中文 26 键），按熟悉的双拼键位选一行。**Windows** 用小狼毫，目前提供自然码版。各方案独立计版。
+**Android** 用 [CJ 输入法](https://github.com/onlyjco/CJIME)（CJIME V2.8，中文 26 键），按熟悉的双拼键位选一行。**Windows** 用小狼毫，目前提供自然码版和全拼版。各方案独立计版。
 
 | 平台与键位 | 下载 ZIP | 安装与使用 |
 |---|---|---|
@@ -16,9 +16,11 @@
 | Android · 小鹤双拼 | [归鹤码 PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/flypy-pe/归鹤码-PE-0.1.3.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) |
 | Android · 拼音加加 | [回音码 PE 0.1.0](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/pyjj-pe/回音码-PE-0.1.0.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) |
 | Windows · 自然码 | [墨然码 PC 0.1.20](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip) | [安装](#windows-安装) · [升级](package/README.md#安装或从旧版升级) |
+| Windows · 全拼回首 | [全复码 PC 0.1.1](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.1.zip) | [分支主页](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) · [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
 
 - **手机不用解压。** 先确认 CJ 的雾凇拼音可用，在 **设置 → 扩展 → 方案 → 导入** 选择上表的 ZIP，部署后启用对应方案。不要下载 GitHub 的源码压缩包。
-- **电脑先备份，再解压。** 复制五个文件、补齐方案列表，重新部署后按 `F4` 选择「墨然回首·横排」或「墨然回首·竖排」。
+- **电脑先备份，再解压。** 按所选方案的安装说明复制五个文件、补齐方案列表，重新部署后按 `F4` 选择横排或竖排。
+- **习惯全拼？** 用[全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc)打「计算机」：`jsj` → `Tab` → `i` → `Tab` → `uan` → `Tab` → `i`，也可以直接打 `jisuanji`。全复码与墨然码不共用个人词频。
 
 [手机入口怎么选](#手机入口怎么选) · [Windows 安装](#windows-安装) · [电脑常用键](#电脑常用键) · [选词与造词](#选词与造词) · [个人数据](#个人数据) · [构建与版本记录](#构建与版本记录)
 
