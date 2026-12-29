@@ -43,8 +43,23 @@ schema:
   author: [逸筱墨]
   description: 数字行兼容入口，1–5 选词，6–0 补调。与主方案共用自然码键位提示和词频。
 '''
+# Only the annotated IDs are bound in the package keyboard section.
+def plain_schema(suffix, title, kind):
+    return f"""__include: {name}.schema:/
+schema:
+  schema_id: {name}{suffix}
+  name: 墨然回首·PE{title}·无注释
+  version: '{version}'
+  language: zh
+  input_scheme: {kind}
+  author: [逸筱墨]
+  description: 使用宿主原键盘，不加载本包韵母角标。与注释版共用词表和词频。
+"""
+
 with ZipFile(archive, 'w', ZIP_DEFLATED, compresslevel=9) as z:
     for path in files:
         z.write(path, path.relative_to(package).as_posix())
     z.writestr(f'{name}_digits.schema.yaml', digits)
+    z.writestr(f'{name}_plain.schema.yaml', plain_schema('_plain', '', 'double_pinyin'))
+    z.writestr(f'{name}_digits_plain.schema.yaml', plain_schema('_digits_plain', '·数字行', 'external'))
 print(archive, archive.stat().st_size)

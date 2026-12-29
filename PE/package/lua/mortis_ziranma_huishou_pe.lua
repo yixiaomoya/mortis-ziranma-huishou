@@ -1,4 +1,4 @@
--- 墨然回首 0.1.1 · PE | 墨提斯·自然码·回首（Mortis·自然码·回首）
+-- 墨然回首 0.1.2 · PE | 墨提斯·自然码·回首（Mortis·自然码·回首）
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 -- Separate history from the desktop scheme.

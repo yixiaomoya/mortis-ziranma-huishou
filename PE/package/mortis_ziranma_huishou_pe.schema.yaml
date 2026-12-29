@@ -1,11 +1,11 @@
 schema:
   schema_id: mortis_ziranma_huishou_pe
   name: 墨然回首·PE
-  version: '0.1.1'
+  version: '0.1.2'
   language: zh
   input_scheme: double_pinyin
   author: [逸筱墨]
-  description: 自然码双拼，先声后韵。下方角标提示可开关韵母，QWERT 补调，L 锁字或分段。
+  description: 自然码双拼，先声后韵。切换到无注释入口可隐藏韵母，QWERT 补调，L 锁字或分段。
 switches:
   - name: ascii_mode
     reset: 0
