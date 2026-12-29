@@ -1,11 +1,11 @@
 schema:
   schema_id: mortis_ziranma_huishou_pe
   name: 墨然回首·PE
-  version: '0.1.0'
+  version: '0.1.1'
   language: zh
-  input_scheme: external
+  input_scheme: double_pinyin
   author: [逸筱墨]
-  description: 先声后韵，QWERT 补调，L 锁字或分段。复用 CJ 输入法雾凇词典。
+  description: 自然码双拼，先声后韵。下方角标提示可开关韵母，QWERT 补调，L 锁字或分段。
 switches:
   - name: ascii_mode
     reset: 0
@@ -94,7 +94,7 @@ custom_phrase:
   enable_sentence: false
 menu:
   page_size: 5
-  # CJIME V2.8 有候选时将原生选词数字按正文处理。保留数字在 alphabet，
+  # 数字行兼容入口也使用此配置。CJIME V2.8 会拦截原生选词数字，
   # 由前置 Lua 处理 1–5；不能留空，否则 CJ 会回退到 1234567890。
   alternative_select_keys: '!@#$%'
   alternative_select_labels: ['1', '2', '3', '4', '5']

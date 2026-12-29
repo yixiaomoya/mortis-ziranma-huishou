@@ -6,7 +6,7 @@
 
 | 平台 | 下载 | 说明 |
 |---|---|---|
-| Android · CJ 输入法 | **[PE 0.1.0 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.0/mortis-ziranma-huishou-PE-0.1.0.zip)** | [PE 专页](PE/README.md) · [手机安装和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
+| Android · CJ 输入法 | **[PE 0.1.1 导入包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.1/mortis-ziranma-huishou-PE-0.1.1.zip)** | [PE 专页](PE/README.md) · [韵母注释开关和数字选号](PE/package/mortis_pe_docs/手机使用说明.md) |
 | Windows · 小狼毫 | **[PC 0.1.20 安装包](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip)** | [安装](#安装) · [使用与升级说明](package/README.md) · [来源与第三方许可](package/SOURCES.md) |
 
 两端独立打包、独立编号。手机请直接导入 PE 压缩包，不要下载 GitHub 自动生成的源码包。下文以 PC 0.1.20 为例。

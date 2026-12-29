@@ -1,8 +1,10 @@
 from pathlib import Path
 from zipfile import ZipFile
 import os,ctypes as c,sys,tempfile,re
+import yaml
 here=Path(__file__).resolve().parent
 name='mortis_ziranma_huishou_pe'
+digits=name+'_digits'
 temp=tempfile.TemporaryDirectory(prefix='mortis_pe_');test=Path(temp.name)
 apk=Path(sys.argv[1]) if len(sys.argv)>1 else Path(r'C:\Users\Administrator\Downloads\base.apk')
 with ZipFile(apk) as z:
@@ -13,12 +15,22 @@ with ZipFile(apk) as z:
 version=re.search(r"version: '([0-9.]+)'",(here/'package'/f'{name}.schema.yaml').read_text('utf8'))[1]
 with ZipFile(here/f'墨然码-PE-{version}.zip') as z:
     assert z.testzip() is None
-    assert [f for f in z.namelist() if f.endswith('.schema.yaml')]==[f'{name}.schema.yaml']
+    assert [f for f in z.namelist() if f.endswith('.schema.yaml')]==[f'{name}.schema.yaml',f'{digits}.schema.yaml']
+    for entry,kind in [(name,'double_pinyin'),(digits,'external')]:
+        meta=yaml.safe_load(z.read(f'{entry}.schema.yaml'))['schema']
+        assert (meta['schema_id'],meta['version'],meta['language'],meta['input_scheme'])==(entry,version,'zh',kind)
+    keyboard=yaml.safe_load(z.read('xime.custom.yaml'))['keyboard']
+    labels='iu ia/ua e uan/üan ue/üe ing/uai sh·u ch·i o/uo un/ün a ong/iong iang/uang en eng ang an ao ai ei ie iao zh·ü/ui ou in ian'.split()
+    expected={k:{'swipe_down':{'label':label,'display':'key','action':'none'}}
+              for k,label in zip('qwertyuiopasdfghjklzxcvbnm',labels)}
+    assert len(expected)==26 and keyboard=={'qwerty':{'keys':expected}}
+    print('CJIME schema metadata and 26 display-only lower hints PASS')
     for f in z.namelist():
-        assert f in (f'{name}.schema.yaml',f'{name}.txt',f'lua/{name}.lua') or f.startswith('mortis_pe_docs/')
+        if f==f'{digits}.schema.yaml':continue
+        assert f in (f'{name}.schema.yaml',f'{name}.txt',f'lua/{name}.lua','xime.custom.yaml') or f.startswith('mortis_pe_docs/')
         assert z.read(f)==(here/'package'/f).read_bytes()
     z.extractall(test)
-(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: '+name+'\npunctuator:\n  full_shape: {}\n  half_shape:\n    ",": "，"\n    ".": "。"\n',encoding='utf8')
+(test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: '+name+'\n  - schema: '+digits+'\npunctuator:\n  full_shape: {}\n  half_shape:\n    ",": "，"\n    ".": "。"\n',encoding='utf8')
 (test/'custom_phrase.txt').write_text('专属短语\txabc\t500\n',encoding='utf8')
 import atexit
 atexit.register(os.chdir,here)
@@ -62,7 +74,20 @@ def tap(i):
 def option(s,on):r.RimeSetOption(sid,(name+'_'+s).encode(),int(on))
 def key(s,**kw):return send(s,quiet=True,**kw)
 def verify():
-    compiled=next((test/d/f'{name}.schema.yaml').read_text('utf8') for d in ('test','build') if (test/d/f'{name}.schema.yaml').exists())
+    def compiled_schema(entry):
+        return next((test/d/f'{entry}.schema.yaml').read_text('utf8') for d in ('test','build') if (test/d/f'{entry}.schema.yaml').exists())
+    main=yaml.safe_load(compiled_schema(name))
+    compiled=compiled_schema(digits)
+    compat=yaml.safe_load(compiled)
+    assert main['schema']['input_scheme']=='double_pinyin' and compat['schema']['input_scheme']=='external'
+    for section in ('engine','speller','translator','menu','switches'):
+        assert main[section]==compat[section],section
+    assert key('jsjiri')[2][0]=='计算机'
+    assert r.RimeSelectSchema(sid,digits.encode())
+    option('private',True)  # Keep the baseline ranking intact for the main schema.
+    assert key('bu2')[0]=='补上'
+    assert r.RimeSelectSchema(sid,name.encode())
+    print('Switch between both PE schemas PASS')
     assert all(k in compiled for k in ['cylm_model.lm','t9_rerank','1234567890','external','rime_ice'])
     # CJIME V2.8 ImeKeyRouter.shouldRouteExternalDigitToRime: ordinary
     # external 26-key input with candidates, no recognizer prefix.

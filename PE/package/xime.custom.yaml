@@ -1,0 +1,31 @@
+# 和 schema 一起导入，由 CJ 隔离到本包。仅提供中文 26 键下方角标，
+# 不替换点按、上角标或全局布局。显示由「下方角标提示」控制。
+keyboard:
+  qwerty:
+    keys:
+      q: { swipe_down: { label: "iu",       display: key, action: none } }
+      w: { swipe_down: { label: "ia/ua",    display: key, action: none } }
+      e: { swipe_down: { label: "e",        display: key, action: none } }
+      r: { swipe_down: { label: "uan/üan",  display: key, action: none } }
+      t: { swipe_down: { label: "ue/üe",    display: key, action: none } }
+      y: { swipe_down: { label: "ing/uai",  display: key, action: none } }
+      u: { swipe_down: { label: "sh·u",     display: key, action: none } }
+      i: { swipe_down: { label: "ch·i",     display: key, action: none } }
+      o: { swipe_down: { label: "o/uo",     display: key, action: none } }
+      p: { swipe_down: { label: "un/ün",    display: key, action: none } }
+      a: { swipe_down: { label: "a",        display: key, action: none } }
+      s: { swipe_down: { label: "ong/iong", display: key, action: none } }
+      d: { swipe_down: { label: "iang/uang", display: key, action: none } }
+      f: { swipe_down: { label: "en",       display: key, action: none } }
+      g: { swipe_down: { label: "eng",      display: key, action: none } }
+      h: { swipe_down: { label: "ang",      display: key, action: none } }
+      j: { swipe_down: { label: "an",       display: key, action: none } }
+      k: { swipe_down: { label: "ao",       display: key, action: none } }
+      l: { swipe_down: { label: "ai",       display: key, action: none } }
+      z: { swipe_down: { label: "ei",       display: key, action: none } }
+      x: { swipe_down: { label: "ie",       display: key, action: none } }
+      c: { swipe_down: { label: "iao",      display: key, action: none } }
+      v: { swipe_down: { label: "zh·ü/ui",  display: key, action: none } }
+      b: { swipe_down: { label: "ou",       display: key, action: none } }
+      n: { swipe_down: { label: "in",       display: key, action: none } }
+      m: { swipe_down: { label: "ian",      display: key, action: none } }
