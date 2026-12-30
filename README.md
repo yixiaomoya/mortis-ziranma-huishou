@@ -15,9 +15,22 @@
 
 **电脑解压复制，手机直接导入 ZIP。** 不要把 GitHub 自动生成的 Source code 当安装包。两端独立计版。下载后可用相应 Release 的 `SHA256SUMS.txt` 校验。
 
-**手机先不装插件。** 在 CyIME 确认雾凇拼音可用，导入方案 ZIP、部署，选择「墨然回首·PE」。只有按键被宿主拦截，或需要在插件里粘贴配置、备份与恢复时，才考虑[可选 XIPK](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk)。它需要 `host.rime`，请先看[宿主区别与升级注意事项](PE/README.md)。
+### Android · 按双拼键位选择
 
-> **旧版用户注意：** `L` 不再锁字，`QWERT` 和 `67890` 不再补调。`[]` 现在移动声母，取首尾字改为 `{}`。旧 CJ 数字行、无注释等入口不再随新版墨然码提供。其他分支保持自己的规则。
+四套双拼方案采用墨然码 PE 0.1.10 的操作方式，面向 **CyIME 1.16.14 中文 26 键**。先选自己习惯的键位，再试打「计算机」：声母都是 `jsj`，「算」的韵母按所选键位补 `r`、`c` 或 `t`。
+
+| 双拼键位 · 方案说明 | 直接导入 ZIP | 计算机 | 可选插件 | 更新与校验 |
+|---|---|---|---|---|
+| 自然码 · [墨然码](PE/README.md) | [PE 0.1.10](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-PE-0.1.10.zip) | `jsjiri` | [XIPK 0.1.9](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10) |
+| 小鹤双拼 · [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | `jsjiri` | [XIPK 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-CyIME-0.1.7.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
+| 拼音加加 · [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | `jsjici` | [XIPK 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-CyIME-0.1.4.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
+| 首道双拼 · [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | `jsjiti` | [XIPK 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-CyIME-0.1.5.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
+
+**手机先不装插件。** 确认 CyIME 的雾凇拼音可用，直接导入所选方案 ZIP，部署后切到对应方案。各包自带离线配置页和手机说明，个人配置、学习、固定和自造词按方案分开。只有需要增强按键路由、粘贴配置或备份恢复时，才在插件管理中导入同一行的 XIPK。插件需要 `host.rime`，请先看[宿主区别与升级注意事项](PE/README.md)。
+
+四套方案均支持雾凇扩词、自定义短语、辅助码、模糊音、纠错与隐身模式，继承宿主 T9、CyLM 配置，支持可选万象语法模型。模型不随包分发，实际重排取决于宿主。方向键默认只做原生导航，不参与编码。
+
+> **从旧版升级：** 先备份个人数据，旧 CJ 数字行、无注释等入口请切回主入口。`!` 锁字、`@` 分段、`+` 追加声母，`L` 不再锁字，`QWERT` 和 `67890` 不再补调。`[]` 移动声母，`{}` 取首尾字。早期「回首码」的数据不会自动迁入循道码。全拼用户请看[全复码下载](#其他方案与旧版)。
 
 ## 先试三种打法
 
@@ -98,12 +111,10 @@ patch:
 
 ## 其他方案与旧版
 
-以下分支各自维护，按键、宿主和数据前缀以分支说明为准。此处保留原入口，不代表它们已同步迁移到 CyIME。
+全复码采用全拼回首，按键、宿主和数据前缀以对应分支说明为准。双拼用户请看[上方下载区](#下载与安装)。
 
 | 平台 | 分支 | 下载 | 使用说明 |
 |---|---|---|---|
-| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/flypy-pe/归鹤码-PE-0.1.3.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) |
-| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.0](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/pyjj-pe/回音码-PE-0.1.0.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) |
 | Android · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
 | Windows · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) | [PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
 
