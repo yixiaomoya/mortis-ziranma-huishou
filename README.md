@@ -1,196 +1,131 @@
-# 墨然回首
+# 墨然回首 · 墨然码
 
-墨然回首是一组基于 Rime 的双拼和全拼输入方案：**先打整词的声母或首字母，再按字序补韵，看到目标词就选。**
+**方向键修复**：未组码时，四个方向键及其 Shift、Ctrl、Alt 组合交还应用。组码时默认由 Rime 处理候选和光标导航。左右键不再误输 `q`、`s` 或触发顶功。声母定位仍用 `()` 或 `[]`。
 
-**试打「计算机」**（自然码键位）：先打 `jsj`，没看到就接着打 `iri`，得到 `jsjiri`。仍有重码时，电脑或手机「数字行」入口可按 `9` 给「计」补四声。
+**先打整词声母，候选不够准再回到首字补韵。** 以「计算机」为例，自然码逐字打是 `ji sr ji`。墨然码先输入 `jsj`，看到目标就选；没看到就接着打 `iri`，得到 `jsjiri`。两步之间不用按空格。
 
-**[图文教程：墨然回首使用手册（PDF）](docs/墨然回首·使用手册.pdf)**
+墨然码是基于 Rime 的自然码双拼方案，全称「墨提斯·自然码·回首」（Mortis·自然码·回首）。名字取「蓦然回首」的谐音。想按字打时，可在同一方案切到普通双拼。
 
 ## 下载与安装
 
-**Android** 用 [CJ 输入法](https://github.com/onlyjco/CJIME)（CJIME V2.8，中文 26 键），**Windows** 用小狼毫。两端都可以选双拼或全拼回首，各方案独立计版。
-
-| 平台与键位 | 下载 ZIP | 安装与使用 |
+| 平台 | 安装包 | 使用说明 |
 |---|---|---|
-| Android · 自然码 | [墨然码 PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.2/mortis-ziranma-huishou-PE-0.1.2.zip) | [手机说明](PE/package/mortis_pe_docs/手机使用说明.md) |
-| Android · 小鹤双拼 | [归鹤码 PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/flypy-pe/归鹤码-PE-0.1.3.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) |
-| Android · 拼音加加 | [回音码 PE 0.1.0](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/pyjj-pe/回音码-PE-0.1.0.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) |
-| Android · 全拼回首 | [全复码 PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [分支主页](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) · [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
-| Windows · 自然码 | [墨然码 PC 0.1.20](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.20/mortis-ziranma-huishou-0.1.20.zip) | [安装](#windows-安装) · [升级](package/README.md#安装或从旧版升级) |
-| Windows · 全拼回首 | [全复码 PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [分支主页](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) · [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
+| Windows · 小狼毫 | [墨然码 PC 0.1.26 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.26/mortis-ziranma-huishou-0.1.26.zip) | [安装步骤](#windows-安装) · [完整说明](package/README.md) · [版本记录与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/v0.1.26) |
+| Android · CyIME 中文 26 键 | [墨然码 PE 0.1.10 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-PE-0.1.10.zip) | [手机安装与配置](PE/README.md) · [完整说明](PE/package/mortis_pe_docs/手机使用说明.md) · [版本记录与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10) |
 
-- **手机不用解压。** 先确认 CJ 的雾凇拼音可用，在 **设置 → 扩展 → 方案 → 导入** 选择上表的 ZIP，部署后启用对应方案。不要下载 GitHub 的源码压缩包。
-- **电脑先备份，再解压。** 按所选方案的安装说明复制五个文件、补齐方案列表，重新部署后按 `F4` 选择横排或竖排。
-- **习惯全拼？** [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc)电脑端用 `Tab` 分韵，手机端用大写 `L` 分韵、`F` 分段；两端都保持独立版本和个人数据。回首模式先打首字母，直接全拼须主动切换普通全拼。
+**电脑解压复制，手机直接导入 ZIP。** 不要把 GitHub 自动生成的 Source code 当安装包。两端独立计版。下载后可用相应 Release 的 `SHA256SUMS.txt` 校验。
 
-[手机入口怎么选](#手机入口怎么选) · [Windows 安装](#windows-安装) · [电脑常用键](#电脑常用键) · [选词与造词](#选词与造词) · [个人数据](#个人数据) · [构建与版本记录](#构建与版本记录)
+**手机先不装插件。** 在 CyIME 确认雾凇拼音可用，导入方案 ZIP、部署，选择「墨然回首·PE」。只有按键被宿主拦截，或需要在插件里粘贴配置、备份与恢复时，才考虑[可选 XIPK](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk)。它需要 `host.rime`，请先看[宿主区别与升级注意事项](PE/README.md)。
 
-## 手机入口怎么选
+> **旧版用户注意：** `L` 不再锁字，`QWERT` 和 `67890` 不再补调。`[]` 现在移动声母，取首尾字改为 `{}`。旧 CJ 数字行、无注释等入口不再随新版墨然码提供。其他分支保持自己的规则。
 
-| 方案主页 | 日常输入 | 用主键盘数字行选号、补调 |
-|---|---|---|
-| [墨然码](PE/README.md) | 墨然回首·PE | 切到「墨然回首·PE·数字行」 |
-| [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | 归鹤码·PE | 默认入口即可，旧数字行入口仍保留 |
-| [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | 回音码·PE | 默认入口即可 |
-| [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | 全复码·PE | 默认入口即可，旧数字行入口仍保留 |
+## 先试三种打法
 
-组码时用主键盘数字行的 `1`～`5` 选当前页候选，`6 7 8 9 0` 依次补一、二、三、四、轻声。**不要切到独立数字面板。** 也可点选候选，或单点 `Shift` 后松开，再点 `Q W E R T` 中的一个补调。双拼方案用 `L` 锁字或分段；全复码用 `L` 锁字和分韵、`F` 分段。
-
-<details>
-<summary>想看韵母提示、恢复滑动符号，或升级旧包？</summary>
-
-- 有注释的入口用随包键盘显示韵母，占用的滑动位不再输入原符号。要用 CJ 原键盘，在方案切换器里选对应的「无注释」入口。切换前先完成当前输入。
-- 同一方案的入口共用学习记录，不同方案之间不共用。升级前备份个人数据，整包替换，重新部署后切出再切回，不要单独导入键盘文件。
-- 键帽显示、滑动和大写送键可能受皮肤或自定义绑定影响。Rime 隔离测试和按键分发模拟不能代替 Android 真机验证，触屏效果待真机确认。
-
-</details>
-
-<a name="安装"></a>
-
-## Windows 安装
-
-以下步骤和键位以 **Windows 小狼毫 · 墨然码 PC 0.1.20** 为准。小狼毫需支持 `librime-lua` 和 `@*` 模块加载；不需要 Python，也不用另装自然码或冰雪拼音。
-
-1. 打开小狼毫的用户文件夹，**先备份原配置和个人数据**。从旧标识升级时，先看[迁移步骤](package/README.md#安装或从旧版升级)。
-2. 解压 PC 安装包，按原目录结构复制两个方案、词表、Lua 程序和图标（展开下方清单查看路径）。缺少子目录时新建，不要覆盖整个文件夹。
-3. 在 `default.custom.yaml` 的 `schema_list` 中补齐 `mortis_ziranma_huishou` 和 `mortis_ziranma_huishou_vertical`，保留已有方案。[查看配置示例](package/README.md#安装或从旧版升级)
-4. 重新部署，按 `F4` 选横排或竖排；找不到另一项就按 `PageDown`。以后[切换布局](package/layouts/README.md)不必再部署，两种布局共用个人数据。
-
-<details>
-<summary>五个文件分别放在哪里？</summary>
-
-下列链接指向仓库的 [package 目录](package/)，安装时使用下载包中的文件即可。
-
-- 用户文件夹根目录：
-  - [mortis_ziranma_huishou.schema.yaml](package/mortis_ziranma_huishou.schema.yaml)
-  - [mortis_ziranma_huishou_vertical.schema.yaml](package/mortis_ziranma_huishou_vertical.schema.yaml)
-  - [mortis_ziranma_huishou.lex](package/mortis_ziranma_huishou.lex)
-- `lua/` 子目录：[mortis_ziranma_huishou.lua](package/lua/mortis_ziranma_huishou.lua)
-- `icons/` 子目录：[mortis_mo.ico](package/icons/mortis_mo.ico)
-
-</details>
-
-## 电脑常用键
-
-先试 `hx` → `hxly`（还行）、`bu` → `buuh`（补上）。箭头前后是同一次输入的不同阶段，**只需追加字母，不要打空格**。目标词不一定排第一。
-
-| 想做什么 | 按键 |
-|---|---|
-| 确认高亮项 / 选当前页第几项 | 空格 / `1`～`5` |
-| 移动高亮 / 上一页、下一页 | 方向键 / `-`、`=` 或 `PageUp`、`PageDown` |
-| 只取高亮词的首字、尾字 | `[`、`]`（如「计算机」取「计」或「机」） |
-| 锁定字数、进入或退出分段 | `Tab` 或大写 `L`；未锁字的回首全码用 `Shift + Tab` 分段 |
-| 撤销上一步 / 取消整次输入 | `Backspace` / `Esc` |
-| 切换回首与普通自然码双拼 | 中文状态按 `Ctrl + \`（反斜杠） |
-| 固定或取消固定当前编码的首选 | 回首模式下，移到目标候选，上屏前按 `Ctrl + ;` |
-| 合并刚确认的两个片段造词 | 空码时立即按 `Ctrl + J` |
-| 换布局、改为手动确认、暂停学习 | `F4` |
-
-**补调按原字序，每次一个字，可混用三套键。** 例如「计算机」的调值是 441，实际按 `jsjiri996`、`jsjiriRRQ` 或 `jsjiri..'`，不是打 `441`。
-
-| 按键 | 一声 | 二声 | 三声 | 四声 | 轻声 |
-|---|---|---|---|---|---|
-| 数字 | `6` | `7` | `8` | `9` | `0` |
-| 大写 | `Q` | `W` | `E` | `R` | `T` |
-| 标点 | `'` | `;` | `/` | `.` | `,` |
-
-## 选词与造词
-
-**重码多，先补韵。** 回首模式默认开启，先打全词声母，再从第一个字依次补韵。比如「计算机」的逐字自然码是 `ji sr ji`，回首输入依次为 `jsj` → `jsji` → `jsjir` → `jsjiri`。想按字打就切到普通双拼，输入 `jisrji`，也可省去末字韵母打 `jisrj`。
-
-**怕中途上屏，先锁字。** 打「人工智能」时，输入 `rgvn`，按 `L` 锁四字，再补 `fsig`。若要分开选，再按 `L` 跳过整词，选「人工」，按 `.` 给「智」补四声，再选「智能」。选完最后一段就上屏，不用再按空格。
-
-**词库里没有，分段造词。** 看到标「组」的临时组合可以直接选。没有合适的组合，试打 `mrmLojaL`，翻页依次选「墨」「然」「码」。开启学习后，下次打 `mrm` 就能查找「墨然码」。也可在同一输入框连续确认两段，再用 `Ctrl + J` 合并，最长 16 字，不重复上屏。
-
-<details>
-<summary>两种模式怎么选？自然码键位与更多例词</summary>
-
-自然码用 `v`、`i`、`u` 对应 zh、ch、sh；`k`、`r`、`s`、`g` 对应 ao、uan、ong、eng。零声母如 `ai`、`an`、`ou`、`er` 原位输入。
-
-| 目标 | 回首简拼 | 回首全码 | 普通双拼 |
+| 目标 | 只打声母 | 回首补全 | 普通自然码 |
 |---|---|---|---|
-| 好了 | `hl` | `hlke` | `hkle` |
+| 还行 | `hx` | `hxly` | `hlxy` |
+| 补上 | `bu` | `buuh` | `buuh` |
 | 中国 | `vg` | `vgso` | `vsgo` |
-| 中国人 | `vgr` | `vgrsof` | `vsgorf` |
-| 你好吗 | `nhm` | `nhmika` | `nihkma` |
-| 自然码 | `zrm` | `zrmija` | `zirjma` |
-| 输入法 | `urf` | `urfuua` | `uurufa` |
+| 计算机 | `jsj` | `jsjiri` | `jisrji` |
 | 人工智能 | `rgvn` | `rgvnfsig` | `rfgsving` |
 
-普通双拼逐字输入，前面的字要打全，只有末字可省韵，不自动顶屏。两种模式都能补调、分段、调频和造词，共用个人词频与自造词。只有回首模式能固定候选，固定项显示 `★`。
+自然码的 `v`、`i`、`u` 分别代表 zh、ch、sh。默认使用回首；中文状态下用 `Ctrl+\` 在回首和普通自然码间切换。具体候选位置会受词库、学习和模型影响。
 
-在同一个小狼毫服务里，`Ctrl + \` 或 `F4` 切换模式会同步到所有使用墨然回首的窗口。已输入的编码保留，候选重新计算。重启服务或重新部署后默认回到回首模式。
+### 锁定、定位与补码
 
-</details>
+- **明确词长**：`jsj!` 或 `jsj` 后按 `Tab`，把已有三个字母都视为声母；普通双拼模式也能这么做。单字可试 `b!u/` → 补。
+- **用大写划分声韵**：`jsJiri`、`JSJiri`、`JsJiri` 都能定位到三个声母。未明确锁定时，后一个大写可重划边界。已有韵母且大写能匹配该位用户辅助码前缀时，优先补辅助码。先按 `!` 可以消除歧义。
+- **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码，半角标点补调。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。`jsj!i.r.i'` 为「计算机」逐字补韵和 4、4、1 声。
+- **改中间一个字**：`jsj!iri[` 选中第二位，退格后显示 `ji 〔s〕 ji 锁3字`。再打 `r` 回填第二位，无需重打首尾。
 
-<details>
-<summary>什么时候会自动上屏？怎样输入长词、补调和撤销分段？</summary>
+**默认退格只看当前声母，后补的先删。** 移位不算输入，辅助码一次删一个字母。若为「算」配置了 `sz`，输入 `jsj!]SZ.r` 先删 `r`，输入 `jsj!]r.SZ` 先删 `Z`。当前位置没有补码时向前找有内容的位置。想连移位、分段等操作也依次撤销，在配置页开启「退格撤销上一步」（`backspace_undo 1`，默认关闭）。
 
-- **连续输入**：第三个小写字母不会提前提交前两键。多字词补齐韵母后，继续输入通常会提交前词并留下新声母，如 `hlked` 上屏「好了」并留下 `d`。如果能继续拼成长词，可能延迟提交，如 `adio` 再打 `ie` 得到「奥迪车」。未锁字且自动顶屏时，补调后再打小写字母会提交当前候选。
-- **手动分词**：有歧义时按空格确认，或按 `Shift` 加下一声母强制顶屏（保留键 `Q W E R T L` 除外）。不想自动提交，可用 `F4` 选「手动确认」。
-- **长词**：回首模式默认不预选五、六字词。打完声母后用 `Tab` 或 `L` 锁定 2～16 字，锁定后不自动顶屏，只剩声母时按退格解锁。也可以切到普通双拼。
-- **补调**：未锁字、未分段的回首输入一旦补调，字数按字母数除以二向上取整。`jsjir` 可直接补 `996` 限定三字；只打 `jsj` 就补调会限定两字。锁字后可先补调再补韵，如 `rgvnLWQRWfsig`。
-- **分段**：普通双拼或已锁字的回首按 `Tab` 或 `L` 跳过整词，再按一次退出。分段支持 2～16 个有单字候选的音节，优先列出较长的开头词，再列单字。选完一段后余码自动重组，补调从尚未选定、尚未补调的位置开始。退格按操作顺序撤销一个调或一整段，取消未完成的输入不会学习。
+### 何时会自动上屏？
 
-</details>
+**未锁定不顶屏。** `jsjirin` 保持整串，可退格或按原码提交。取消了未锁定输入的 32 字母截断；超过检索范围或补调后继续输入字母时保留原码。查词、锁定与分段仍最多 16 个音节。
 
-<details>
-<summary>同一串编码为什么有不同的首选？</summary>
+**已锁定、选中末位、末位已有韵母、存在有效高亮候选**时，下一枚小写字母才提交高亮候选，并作为下一词的首键。`jsJiri` 暂不提交，接着打 `n` 才顶屏；`jsj!]]in` 前两位缺韵也可以顶屏。`jsj!iri]` 已回到首位，继续输入不会顶屏。分段中、手动确认、无有效候选或开启「第二韵母改补辅助码」时不顶屏。
 
-- 回首模式下，个人固定项最优先，其次优先匹配回首词，普通自然码只作备选。比如 `hlke` 优先出「好了」而不是「海客」，要打「海客」用 `hkle`。输入 1～6 个字母且未锁字、未补调时，依次优先显示 1、2、3、2、3、3 字候选。
-- 同类候选会参考基础词频和个人使用次数。造过「墨然码」，再打 `mrhuojvb` 按 `Shift + Tab` 分段，可先选「墨然」，再选「回首」。这项拆词记忆不会把词头另存为独立词，暂停学习时不提供提示。
-- 上下文重排只参考刚确认的一个两字或三字词。例如确认「人工」后再打 `vnig`，「智能」可能排到「只能」前。只调整前五项中符合条件的候选，不改变固定项；超过 15 秒失效。可用 `F4` 切到「原始排序」。
+### 分段选词与追加声母
 
-</details>
+输入 `rgvn!@7fs`，选择「人工」；再输入 `.ig`，选择「智能」。第一段暂存，最后一段确认后才整词上屏。如果开始只打了 `rgv`，用 `rgv!@7fs` 选「人工」后再打 `+n+`，就能给余下的 `v n` 继续补码。学习开启时，可记录已确认的组合。
+
+## 默认按键
+
+| 操作 | 按键 |
+|---|---|
+| 确认中文 / 选当前页候选 | 空格 / `1` 至 `5` |
+| 只提交编码，不提交显示提示 | `Enter` 或半角 `~`；手机软回车被接管时用 `~` |
+| 锁定声母 / 分段 | `!` 或 `Tab` / `@` 或 `Shift+Tab` |
+| 上、下一个声母 | `(`、`)` 或 `[`、`]` |
+| 取高亮词首字、尾字 | `{`、`}` |
+| 一声、二声、三声、四声、轻声 | `'`、`;`、`/`、`.`、`,` |
+| 分段范围 1、2、3 字 / 缩小、扩大 | `6`、`7`、`8` / `9`、`0` |
+| 分段追加声母 / 结束追加 | `+` / 再按 `+` 或锁定键 |
+| 移动高亮 / 翻页 | `↑`、`↓` / `-`、`=` 或 `PageUp`、`PageDown` |
+| 删除 / 取消整串 | `Backspace` / `Esc` |
+| 固定或取消固定回首候选 / 合并刚确认的两词 | `Ctrl+;` / 空码 `Ctrl+j` |
+
+例如 `jsJiri` 按原码键得到 `jsJiri`，不会带「声母」「双拼」等提示。锁定、移位和分段命令不作为正文。全部快捷键以宿主实际送给引擎的键为准。
+
+<a name="安装"></a>
+## Windows 安装
+
+1. 使用带 [librime-lua](https://github.com/hchunhui/librime-lua)、支持 `@*` 模块加载的[小狼毫](https://github.com/rime/weasel)。从菜单打开用户文件夹，先备份个人数据和配置。安装不需要 Python。
+2. 从 ZIP 按相对路径复制五项：根目录两个 `.schema.yaml` 和一个 `.lex`，以及 `lua/mortis_ziranma_huishou.lua`、`icons/mortis_mo.ico`。不要覆盖整个目录。
+3. 在 `default.custom.yaml` 的 `patch` 下把以下两项加入已有方案列表。已有对应入口就不必再加；没有自定义列表时可用以下示例：
+
+```yaml
+patch:
+  "schema_list/+":
+    - schema: mortis_ziranma_huishou
+    - schema: mortis_ziranma_huishou_vertical
+```
+
+4. 重新部署，按 `F4` 选择「墨然回首·横排」或「墨然回首·竖排」，必要时翻页。两入口共用个人数据。参阅[旧标识迁移](package/README.md#旧标识迁移与目录示例)及[横竖排切换](package/layouts/README.md)。
+
+## 配置与词库
+
+用浏览器打开 ZIP 中的 `墨然配置.html`（[PC 源码](package/墨然配置.html) · [PE 源码](PE/package/mortis_pe_docs/墨然配置.html)）。每个功能可用空格分隔多个快捷键。导出的 `mortis_ziranma_huishou.settings.txt` 或 `mortis_ziranma_huishou_pe.settings.txt` 与对应方案文件同级，重新部署后切回方案。
+
+- **辅助码**默认空白。每行一个字和字母串，如 `计 yj`，可以一字多码、按前缀筛选。开启「第二韵母改补辅助码」后，`jsj!iyj` 将 `yj` 补给「计」，用 `]` 再移到「算」。默认关闭。
+- **模糊音与纠错**有 11 组近音和邻键、换位、漏键、多键四类。未锁定的短串可追加带标记的候选；锁定和分段坚持精确约束。手动项默认关闭，手机端还可[跟随可识别的 CyIME 设置](PE/README.md)。
+- **PC 词库**默认用本地词表。要接入万象、雾凇或其他兼容译器，先安装相应词典、依赖及可选模型，再用配置页生成对应布局的补丁。已有同名补丁请合并，不要覆盖。支持宿主可用的拼音词典和语法模型，不直接读取任意模型格式。
 
 ## 个人数据
 
-墨然码 PC 的匹配、排序和学习都在本机完成，不读取应用正文，不自动同步。`F4` 选择「暂停学习」会保留旧记录，不再新增使用次数、固定项或自造词。
+学习次数、固定项、自造词分别保存在方案前缀下的 `.count-字母.txt`、`.pins.txt`、`.words.txt`，配置和个人辅助码也可能包含私人内容。**都是明文，请勿上传。** 迁移、重置或回退前请退出前端并备份。暂停学习不会抹掉既有记录，也不代替宿主隐私开关。详见[个性化和数据](package/README.md#个性化和数据)。
 
-**个人数据是明文，分享配置前请移除。** 迁移或重置时先退出前端并备份，不支持多进程同时写入或断电保护。见[文件名及操作步骤](package/README.md#个性化和数据)。
+## 其他方案与旧版
 
-## 构建与版本记录
+以下分支各自维护，按键、宿主和数据前缀以分支说明为准。此处保留原入口，不代表它们已同步迁移到 CyIME。
 
-[桌面使用手册与历版变化](package/README.md) · [手机独立构建](PE/README.md#独立构建) · [发布记录](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases)
+| 平台 | 分支 | 下载 | 使用说明 |
+|---|---|---|---|
+| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/flypy-pe/归鹤码-PE-0.1.3.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) |
+| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.0](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/pyjj-pe/回音码-PE-0.1.0.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) |
+| Android · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
+| Windows · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) | [PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
 
-<details>
-<summary>桌面词库、理论码长与适用范围</summary>
+[旧版图文手册 PDF](docs/墨然回首·使用手册.pdf) · [CJIME 时代的 PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.2) · [PC 0.1.20](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/v0.1.20) · [全部发布记录](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases)。旧手册保留作历史资料，当前按键请以本版为准。
 
-PC 0.1.20 词表按文字去重后有 11,729 个单字、337,292 个多字词。词条以 jieba 0.42.1 为基础，补充 GB 2312 汉字、常用词和口语词，用 pypinyin 0.55.0 标音并做部分校正。多音字、轻声、专名和低频词仍可能标错。
+## 构建与验证
 
-按 n 字词计算，回首简拼需 `n` 键，普通双拼末字省韵需 `2n−1` 键，完整双拼需 `2n` 键，完整带调需 `3n` 键。这只统计编码，不含选词、翻页、锁字和分段。简拼命中时字母键数减半，不代表实际打字速度翻倍。
-
-方案以词和分段输入为主，不做整句预测。同音同调仍需选词，自动组合可能找不到生词，自动顶屏也可能误判边界。桌面主要验证环境是 Windows x64，不代表所有 Rime 前端均已验证。
-
-</details>
-
-<details>
-<summary>从源码生成桌面词表与安装包</summary>
-
-使用 Python 3.10 或更高版本，在干净的项目副本根目录执行：
+在干净副本中使用 Python 3.10+。PC 构建会重写词表、生成竖排方案并覆盖本地同名 ZIP。测试使用与 Python 架构匹配、含 Lua 的 Windows `rime.dll`，可通过 `RIME_DLL` 指定。手机独立构建见 [PE 文档](PE/README.md#独立构建)。
 
 ```sh
 python -m pip install --target deps jieba==0.42.1 pypinyin==0.55.0
+python -m pip install PyYAML
 python build.py
+python test.py
 ```
 
-[build.py](build.py) 直接读取 `deps/jieba/dict.txt`，重写 `package/` 中的词表，并按桌面方案版本在根目录生成 `墨然码-PC-x.y.z.zip`。同名压缩包会被覆盖，请先留存历史包。竖排入口由横排主方案自动生成；仅更新布局可运行 `python build_layout.py`，无需重建词库。
-
-[audit.py](audit.py) 需要 `lupa==2.6`（Lua 5.4）；[test.py](test.py) 需要匹配 Python 架构且带 Lua 插件的 librime，可通过 `RIME_DLL` 指定库路径。请在无个人数据的副本中运行，不要提交个人词频、固定项、自造词、测试目录或本机运行库。
-
-</details>
+Windows 横竖排已做部署和实装副本回归。PE 使用 CyIME 安装包的词典资源在隔离 Rime 环境中验证；这不等于 Android 触屏、手势或专属模型实际重排验证。反馈请附宿主版本、方案版本、输入模式、按键顺序和实际结果，隐去个人内容。
 
 ## 方案与数据致谢
 
-墨然码全称「墨提斯·自然码·回首」（Mortis·自然码·回首），也称「墨然回首」，借「蓦然回首」的谐音点出回到首字补韵的输入顺序。
+作者：**逸筱墨**。感谢周志农的自然码双拼、佛振（Gong Chen）的 Rime 自然碼雙拼、谭淞宸的冰雪四拼与冰雪三拼；感谢 jieba、pypinyin 及读音数据上游，Rime、librime-lua、小狼毫、CJIME、CyIME 官方和共存增强分支、雾凇与万象项目，以及提供兼容材料和试打反馈的朋友。
 
-- **自然码键位**：采用周志农的自然码双拼布局，键位规则参照佛振（Gong Chen）的 [Rime 自然碼雙拼](https://github.com/rime/rime-double-pinyin/blob/master/double_pinyin.schema.yaml)。
-- **设计参考**：谭淞宸的[冰雪四拼](https://input.tansongchen.com/snow4/basic)与[冰雪三拼](https://input.tansongchen.com/snow3/basic)。早期试验过首选后置，现版不再主动后置；没有打包冰雪词库。
-- **词表与标音**：[jieba](https://github.com/fxsjy/jieba) 提供词条、频次与词性；[pypinyin](https://github.com/mozillazg/python-pinyin) 提供读音。补充 GB 2312 汉字、常用词与读音校正后生成词表和统计数据。
-- **运行环境**：[librime](https://github.com/rime/librime)、[librime-lua](https://github.com/hchunhui/librime-lua) 和 Rime [默认配置](https://github.com/rime/rime-prelude)。
+[完整致谢与许可边界](CREDITS.md) · [桌面词表溯源](package/SOURCES.md) · [手机词表溯源](PE/package/mortis_pe_docs/SOURCES.md)
 
-## 许可证
-
-Copyright © 2026 逸筱墨 · QQ：2968562011。自有代码和文档采用 [MIT 许可证](LICENSE)。分发副本或实质性部分时，请保留版权声明和许可声明。第三方代码、配置和数据仍适用各自的许可，见[来源说明及第三方许可](package/SOURCES.md)。
-
-[返回下载与安装](#下载与安装)
+Copyright © 2026 逸筱墨 · QQ：2968562011。项目自有代码和文档采用 [MIT 许可证](LICENSE)。第三方作品保留各自权利与许可。

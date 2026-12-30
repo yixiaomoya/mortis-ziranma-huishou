@@ -2,7 +2,7 @@
 schema:
   schema_id: mortis_ziranma_huishou_vertical
   name: 墨然回首·竖排
-  version: '0.1.20'
+  version: '0.1.26'
   description: 墨提斯·自然码·回首（Mortis·自然码·回首）
   icon: icons/mortis_mo.ico
 switches:
@@ -20,13 +20,67 @@ switches:
   - name: mortis_ziranma_huishou_context
     reset: 1
     states: [ 原始排序, 上下文重排 ]
+  - name: mortis_ziranma_huishou_local
+    reset: 0
+    states: [ 宿主扩词, 仅本地核心 ]
 engine:
-  processors: [ ascii_composer, 'lua_processor@*mortis_ziranma_huishou*P', key_binder, speller, selector, navigator, punctuator, express_editor ]
+  processors: [ 'lua_processor@*mortis_ziranma_huishou*P', ascii_composer, speller, selector, navigator, punctuator, express_editor ]
   segmentors: [ ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor ]
   translators: [ 'lua_translator@*mortis_ziranma_huishou*T', punct_translator ]
 speller:
   alphabet: abcdefghijklmnopqrstuvwxyz67890
   initials: abcdefghijklmnopqrstuvwxyz
+  delimiter: " '"
+  algebra:
+    # 宿主可提供无调、数字调、带声调拉丁字母或带分号辅助码的拼音。
+    - xform/;.*$//
+    - xform/[1-5]$//
+    - xlit/āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü/aaaaeeeeiiiioooouuuuvvvvv/
+    - erase/^[A-Z]+$/
+    - erase/^(m|n|ng|hm|hng)$/
+    - xform/^([aoe])$/$1$1/
+    - xform/^(ang|eng|er|ao|ai|an|en|ei|ou)$/O$1/
+    - xform/^zh/V/
+    - xform/^ch/I/
+    - xform/^sh/U/
+    - derive/^([jqxy])u$/$1v/
+    - xform/iu$/Q/
+    - xform/[iu]a$/W/
+    - xform/[uv]an$/R/
+    - xform/[uv]e$/T/
+    - xform/ing$|uai$/Y/
+    - xform/uo$/O/
+    - xform/[uv]n$/P/
+    - xform/i?ong$/S/
+    - xform/[iu]ang$/D/
+    - xform/([a-zVIU])en$/$1F/
+    - xform/eng$/G/
+    - xform/ang$/H/
+    - xform/ian$/M/
+    - xform/([a-zVIU])an$/$1J/
+    - xform/iao$/C/
+    - xform/([a-zVIU])ao$/$1K/
+    - xform/([a-zVIU])ai$/$1L/
+    - xform/([a-zVIU])ei$/$1Z/
+    - xform/ie$/X/
+    - xform/ui$/V/
+    - xform/([a-zVIU])ou$/$1B/
+    - xform/in$/N/
+    - xform/^OH$/aH/
+    - xform/^OG$/eG/
+    - xform/^O([aoe])/$1/
+    - xlit/QWERTYUIOPASDFGHJKLZXCVBNM/qwertyuiopasdfghjklzxcvbnm/
+    - abbrev/^([a-z])[a-z]$/$1/
+# 默认不需要外部词典。通过配置页生成 .custom.yaml 应用宿主或万象配置。
+translator:
+  prism: mortis_ziranma_huishou
+  enable_user_dict: false
+  enable_sentence: true
+  enable_completion: false
+  enable_word_completion: false
+  spelling_hints: 16
+  always_show_comments: true
+  max_sentences: 4
 menu:
   page_size: 5
 # 小狼毫的方案局部样式，不覆盖其他方案的 weasel 配置。
@@ -80,10 +134,6 @@ preset_color_schemes:
     hilited_label_color: 0xBB3928
     comment_text_color: 0x777973
     hilited_comment_text_color: 0x777973
-key_binder:
-  bindings:
-    - { when: has_menu, accept: minus, send: Page_Up }
-    - { when: has_menu, accept: equal, send: Page_Down }
 ascii_composer:
   switch_key:
     Shift_L: noop

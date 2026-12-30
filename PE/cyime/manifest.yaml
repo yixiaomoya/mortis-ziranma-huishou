@@ -1,0 +1,11 @@
+id: io.mortis.ziranma.cykeys
+name: 墨然码 · 按键与配置
+icon: 墨
+description: 只为墨然回首·PE 传递大写和功能键，支持粘贴配置页的设置、备份与恢复。不注入额外处理器。
+version: 0.1.9
+type: tool
+activation: multi
+entry: main.lua
+minHostVersion: 1.16.14
+capabilities:
+  rime: true

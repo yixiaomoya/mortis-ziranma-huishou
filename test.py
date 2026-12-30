@@ -7,9 +7,35 @@ source=Path(os.getenv('MORTIS_SOURCE',base/'package'))
 for name in ('mortis_ziranma_huishou.schema.yaml','mortis_ziranma_huishou_vertical.schema.yaml','mortis_ziranma_huishou.lex','lua/mortis_ziranma_huishou.lua','icons/mortis_mo.ico'):
     (test/name).parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(source/name,test/name)
+from zipfile import ZipFile
+import re
+name='mortis_ziranma_huishou'
+entries=[name,name+'_vertical']
+version=re.search(r"version: '([0-9.]+)'",(source/f'{name}.schema.yaml').read_text('utf8'))[1]
+if not os.getenv('MORTIS_SOURCE'):
+    with ZipFile(base/f'墨然码-PC-{version}.zip') as z:
+        assert z.testzip() is None and '墨然配置.html' in z.namelist()
+        for n in z.namelist():assert z.read(n)==(source/n).read_bytes(), n
+        z.extractall(test)
+if os.getenv('HOST_TEST'):
+    (test/'wanxiang.dict.yaml').write_text('---\nname: wanxiang\nversion: "2026"\nsort: by_weight\n...\n计\tji\t500\n算\tsuan\t500\n机\tji\t500\n稷\tji\t500\n祘\tsuan\t500\n稷祘稷\tji suan ji\t10000\n',encoding='utf8')
+    for entry in entries:
+        (test/f'{entry}.custom.yaml').write_text('patch:\n  translator/dictionary: wanxiang\n  translator/prism: mortis_ziranma_huishou_wanxiang\n',encoding='utf8')
 (test/'default.yaml').write_text('config_version: "1"\nschema_list:\n  - schema: mortis_ziranma_huishou\n  - schema: mortis_ziranma_huishou_vertical\nswitcher:\n  hotkeys: [F4]\n  fold_options: false\npunctuator:\n  half_shape:\n    ",": "，"\n    "/": ["、", "/", "／", "÷"]\n',encoding='utf8')
+settings=test/f'{name}.settings.txt'
+if os.getenv('CUSTOM_TEST'):
+    settings.write_text('key lock ! Tab % Ctrl+Shift+j Alt+F8 F9\nkey segment @ Shift+Tab &\nsecond_aux 1\naux 计 yj\naux 计 zs\naux 算 sz\naux 机 mj\naux 人 rr\n',encoding='utf8')
+if os.getenv('RULE_TEST'):
+    settings.write_text('fuzzy z_zh c_ch s_sh n_l f_h r_l an_ang en_eng in_ing ian_iang uan_uang\ncorrection neighbor transpose missing extra\n',encoding='utf8')
+undo_mode=os.getenv('UNDO_TEST')
+if undo_mode:
+    settings.write_text('key undo BackSpace %\naux 算 sz\naux 计 yj\nbackspace_undo '+undo_mode+'\n',encoding='utf8')
+if os.getenv('NAV_TEST')=='legacy':
+    settings.write_text('key up Up\nkey down Down\nkey confirm Space Enter\n',encoding='utf8')
+if os.getenv('NAV_TEST')=='custom':
+    settings.write_text('key up %\nkey down & Ctrl+Down\n',encoding='utf8')
 os.chdir(test)
-r=c.CDLL(str(os.getenv('RIME_DLL',base/'runtime/dist/lib/rime.dll')))
+r=c.CDLL(str(os.getenv('RIME_DLL',r'C:\Program Files\Rime\weasel-0.18.0\rime.dll')))
 S=c.c_char_p;I=c.c_int;V=c.c_void_p
 class Traits(c.Structure):_fields_=[('n',I)]+[(k,S) for k in 'abcdef']+[('modules',V),('level',I),('log',S),('p',S),('d',S)]
 class Candidate(c.Structure):_fields_=[('text',S),('comment',S),('v',V)]
@@ -39,7 +65,7 @@ def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
     text=''
     for ch in keys:
         # In test sequences, ` represents Ctrl+backslash, not a literal grave.
-        k,m={'`':(92,4),'!':(106,4),'@':(59,4),'_':(0xff54,0),'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\r':(0xff0d,0),'\x1b':(0xff1b,0)}.get(ch,(ord(ch),int(ch.isupper())))
+        k,m={'`':(92,4),'\x03':(126,0),'\x01':(106,4),'\x02':(59,4),'_':(0xff54,0),'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\r':(0xff0d,0),'\x1b':(0xff1b,0)}.get(ch,(ord(ch),int(ch.isupper())))
         if uppercase and ch.isupper():k,m=uppercase(ch)
         r.RimeProcessKey(session,k,m);co=Commit(c.sizeof(Commit)-4)
         if r.RimeGetCommit(session,c.byref(co)):
@@ -47,16 +73,6 @@ def send(keys,clear=True,quiet=False,uppercase=None,session=sid):
     pre,w=view(session)
     if not quiet:print(keys,repr(text),pre,w,flush=True)
     return text,pre,w
-def check_preedit():
-    for keys,shown in [('jsj','〔jsj〕 · 声母'),('jsji','jsj〔i〕 · 补韵'),
-                       ('jsjiri','jsj〔iri〕 · 补韵'),('jsjiri996','jsjiri〔441〕 · 补调'),
-                       ('mrmoja~','  〔mo rj〕 ma 分段 1/3'),('mrmoja~==','  〔mo〕 rj ma 分段 1/3'),
-                       ('`nihk','ni〔hk〕 · 双拼')]:
-        assert not send(keys,quiet=True)[0]
-        actual=view(raw=True)[0]
-        assert actual==shown,(keys,shown,actual)
-    send('`',quiet=True)
-    print('Preedit PASS',flush=True)
 def switch_layout(vertical):
     r.RimeClearComposition(sid)
     assert r.RimeProcessKey(sid,0xffc1,0)
@@ -72,22 +88,13 @@ def switch_layout(vertical):
     schema=c.create_string_buffer(128)
     assert r.RimeGetCurrentSchema(sid,schema,len(schema)) and schema.value==target,schema.value
     assert not view()[0]
-def check_layouts():
-    original=send('mrm',quiet=True)
-    switch_layout(True)
-    assert send('mrm',quiet=True)==original
-    assert send('=',False,True)[2]!=original[2]
-    assert send('-',False,True)==original
-    check_preedit()
-    switch_layout(False)
-    assert send('mrm',quiet=True)==original
-    print('F4 horizontal / vertical PASS',flush=True)
 def check_shared_mode():
     normal=b'mortis_ziranma_huishou_normal'
     r.RimeGetOption.restype=c.c_bool
     for key,mask in [('`',0),('`',8),('\\',0),('\\',4|8),('\\',4|1),('\\',4|(1<<30))]:
         r.RimeProcessKey(sid,ord(key),mask)
         assert not r.RimeGetOption(sid,normal),(key,mask)
+    r.RimeClearComposition(sid)
     other=V(r.RimeCreateSession());assert other.value
     new=None
     try:
@@ -118,79 +125,6 @@ def check_shared_mode():
     assert send('nh')[2][0]=='你好'
     r.RimeClearComposition(sid)
     print('Shared mode PASS',flush=True)
-def find_word(keys,word):
-    text,pre,page=send(keys)
-    assert not text and pre==keys,(keys,word,text,pre)
-    return locate(word)
-def locate(word,ordered=False):
-    page=view()[1];last=16
-    for _ in range(500):
-        if ordered:
-            for item in page:
-                assert len(item)<=last,(word,page,last)
-                last=len(item)
-        if word in page:return str(page.index(word)+1)
-        assert len(page)==5,(word,page)
-        nxt=send('=',clear=False,quiet=True)[2]
-        assert nxt!=page,(word,page)
-        page=nxt
-    raise AssertionError(word)
-def select_part(word,ordered=True):
-    result=send(locate(word,ordered),clear=False)
-    assert not result[0],(word,result)
-    return result
-def finish_part(word,whole):
-    result=send(locate(word,True),clear=False)
-    assert result==(whole,'',[]),(word,result)
-def check_segments():
-    private=b'mortis_ziranma_huishou_private'
-    r.RimeSetOption(sid,private,1)
-    for keys in ('rgvnLfsigL','`rfgsvingL'):
-        send(keys)
-        assert {'智能','只能','职能'} <= set(select_part('人工')[2])
-        _,pre,page=send('.',clear=False)
-        assert pre.startswith('人工  vi4 ng') and page[0]=='智能'
-        assert not {'只能','职能'}.intersection(page)
-        assert send(' ',clear=False)==('人工智能','',[])
-        assert send('n',clear=False)[:2]==('','n')
-    send('`')
-    filtered=send('yjuLimiLQ')
-    select_part('一件')
-    assert 'ui4' in send('R',clear=False)[1]
-    assert send('\b\b',clear=False)==filtered
-    assert send('yjuLQRRimi')==send('yjuLimi699')
-    assert '一件事' in send('yjuLimi699')[2]
-    assert send('yjuLLQR')[1].strip()=='y1 j4 u 分段 1/3'
-    assert send('R',clear=False)[1].strip()=='y1 j4 u4 分段 1/3'
-    assert send('yjuLimiQLR')[1].strip()=='yi1 jm4 ui 分段 1/3'
-    for keys in ('yjuimi','yjuLimi','yjuimi~','`yijmui','yijmuiL'):
-        text,pre,page=send(keys)
-        if keys.endswith(('~','L')):assert '一件' in page and all(len(w)==2 for w in page)
-        else:assert '一件事' in page and all(len(w)==3 for w in page)
-        assert not text
-        assert select_part('一件')[1]=='一件  ui 分段 3/3'
-        assert '事' in send('.',clear=False)[2]
-        assert send('\b\b',clear=False)[1].strip()=='yi jm ui 分段 1/3'
-        if not keys.endswith(('~','L')):send('\b',clear=False)
-        initial=select_part('一')
-        assert initial[1]=='一  jm ui 分段 2/3' and {'件事','监视','见识'}<=set(initial[2])
-        first=send('R',clear=False)
-        assert 'jm4 ui ' in first[1] and '监视' not in first[2]
-        both=send('.',clear=False)
-        assert 'jm4 ui4 ' in both[1] and '件事' in both[2] and '见识' not in both[2]
-        assert send('9',clear=False)==both
-        for expected in (first,initial):assert send('\b',clear=False)==expected
-        assert send('99',clear=False)==both
-        finish_part('件事','一件事')
-    assert send('nihkmaL')[2][0]=='你好'
-    assert select_part('你好')[1].startswith('你好  ma')
-    assert send('T',clear=False)[1].startswith('你好  ma5')
-    assert send('yijmuL')[2][1]=='一件'
-    assert select_part('一件')[1].startswith('一件  u ')
-    assert 'u4 ' in send('R',clear=False)[1]
-    assert send('`')==('','',[])
-    r.RimeSetOption(sid,private,0)
-    print('Segments and tones PASS',flush=True)
 def counts():
     out={}
     for f in test.glob('mortis_ziranma_huishou.count-*.txt'):
@@ -199,448 +133,337 @@ def counts():
                 _,key,n,_=line.split()
                 out[key]=int(n)
     return out
-def check_rare_context(context,private):
-    # Establish a real frequency preference contrary to the continuation.
-    assert send(find_word('huvb','挥手'),clear=False)==('挥手','',[])
-    original=send('huvb')[2]
-    assert original[:2]==['挥手','回首'],original
-    def after_moran():
-        assert send(find_word('mroj','蓦然'),clear=False)==('蓦然','',[])
-        return send('huvb',clear=False)[2]
-    ranked=['回首','挥手']+original[2:]
-    assert after_moran()==ranked
-    assert send('\x1bhuvb',clear=False)[2]==original
-    for opt,off in ((context,0),(private,1)):
-        r.RimeClearComposition(sid)
-        r.RimeSetOption(sid,opt,off)
-        assert after_moran()==original
-        r.RimeSetOption(sid,opt,1-off)
-    assert send('huvb@')[2][0]=='挥手'
-    assert after_moran()[0]=='挥手'
-    send('@',clear=False)  # unpin
-    assert after_moran()==ranked
-    assert send(' ',clear=False)==('回首','',[])
-    print('Rare context PASS',flush=True)
-def check_learned_segment(words_file,private):
-    # 墨然码 was just learned. Its prefix is a segment, not a new word.
-    before=counts(),words_file.read_bytes()
-    assert '墨然' not in send('mroj')[2]
-    r.RimeSetOption(sid,private,1)
-    assert '墨然' not in send('mrhuojvb~')[2]
-    r.RimeSetOption(sid,private,0)
-    _,pre,filtered=send('mrhuojvb~Q')  # mo1 excludes 墨 (mo4)
-    assert 'mo1 ' in pre and filtered and '墨然' not in filtered
-    for keys in ('`morjhvubL','`mrhuojvb~'):
-        menu=send(keys)
-        assert menu[2][0]=='墨然' and menu[2].count('墨然')==1,menu
-        assert select_part('墨然')[1]=='墨然  hv ub 分段 3/4'
-        assert send('\b',clear=False)==menu
-    assert (counts(),words_file.read_bytes())==before
-    select_part('墨然')
-    finish_part('回首','墨然回首')
-    rows=words_file.read_text('utf8').splitlines()
-    assert 'W morjhvub 4223 墨然回首' in rows,rows
-    assert not any(row.endswith(' 墨然') for row in rows)
-    assert counts()['morjhvub4223墨然回首']==1 and 'morj42墨然' not in counts()
-    assert send('mrhuojvb')[2][0]=='墨然回首'
-    switch_layout(True)
-    assert send('mrm')[2][0]=='墨然码' and send('mrhuojvb')[2][0]=='墨然回首'
-    old=counts()['morjhvub4223墨然回首']
-    assert send('mrhuojvb ')[0]=='墨然回首'
-    switch_layout(False)
-    assert send('mrhuojvb')[2][0]=='墨然回首' and counts()['morjhvub4223墨然回首']==old+1
-    assert not list(test.glob('mortis_ziranma_huishou_vertical.*txt'))
-    print('F4 shared learning PASS',flush=True)
-    print('Learned segment PASS',flush=True)
+
+def option(s,on):r.RimeSetOption(sid,(name+'_'+s).encode(),int(on))
+def key(s,**kw):return send(s,quiet=True,**kw)
+def tap(i):
+    assert r.RimeSelectCandidateOnCurrentPage(sid,i)
+    co=Commit(c.sizeof(Commit)-4)
+    if r.RimeGetCommit(sid,c.byref(co)):
+        text=co.text.decode();r.RimeFreeCommit(c.byref(co));return text
+    return ''
+
+def literal_regression():
+    option('manual',True)
+    for seq,expected in [('jsj','jsj'),('jsjiri','jsjiri'),('jsJiri','jsJiri'),('JsJiri','JsJiri'),('JsJ\b','Js'),
+                         ("jsjiri..'","jsjiri..'"),("jsjiri..'\b","jsjiri.."),('b!q','bq'),('jsj!i.r','jsji.r'),
+                         ('rgvn!@7fs','rgvnfs'),('rgvn!@7fs1.ig','rgvnfs.ig'),('RGVN@7fs','RGVNfs'),
+                         ('rgv!@7fs1+N+','rgvfsN'),('jsj!i.r\b','jsji.'),('jsj!]r[i','jsjri')]:
+        for special in ('\r','\x03'):
+            result=key(seq+special);assert result==(expected,'',[]),(seq,expected,result)
+    for seq,expected in [('jsj','〔jsj〕 · 声母'),('jsjiri','jsj〔iri〕 · 补韵'),('jsj!i.r','〔ji4R〕 s j 锁3字' if os.getenv('CUSTOM_TEST') else 'ji4 〔sr〕 j 锁3字')]:
+        key(seq);assert view(raw=True)[0]==expected,(seq,view(raw=True))
+    option('normal',True);key('jisrji');assert view(raw=True)[0]=='jisr〔ji〕 · 双拼',view(raw=True)
+    assert key('\r',clear=False)==('jisrji','',[])
+    assert key('jisrji ')[0]=='计算机'
+    option('normal',False);option('manual',False)
+    assert key('jsjiri ')[0]=='计算机'
+    print('Original preedit / Return and tilde literal commit / undo PASS')
+
+def locked_auto_regression():
+    option('manual',False)
+    for normal in (False,True):
+        option('normal',normal)
+        raw=('jisrji' if normal else 'jsjiri')
+        for prefix in (raw,raw+"..'"):
+            typed=prefix+('abcdefghijklmnopqrstuvwxyz'*10)[:256]
+            assert key(typed)[0]==''
+            assert view(raw=True)[0]==typed,(normal,view(raw=True)[0])
+            assert key('\b\bxy\r',clear=False)==(typed[:-2]+'xy','',[])
+            assert key(typed+'\x03')==(typed,'',[])
+            assert key(prefix+'n\b')==key(prefix)
+        for code in ('jsj!iri','jsj\tiri','jsJiri','JsJiri','jsj!i.r.i\'','b!u/'):
+            text,pre,page=key(code)
+            assert not text and page and page[0] and '锁' in pre,(code,text,pre,page)
+            assert key('n',clear=False)[:2]==(page[0],'n'),code
+        for stem in ('jsj!]]i','jsJ))i','jsj\t[i','jsj!i]r]i'):
+            text,pre,page=key(stem)
+            assert not text and page and page[0] and '〔ji〕' in view(raw=True)[0],(stem,view(raw=True))
+            result=key('n',clear=False)
+            assert result[:2]==(page[0],'n'),(stem,page,result)
+        for seq in ('jsj!]]','jsj!iri]','jsj!iri[','jsj!]]i[','jsJiri]'):
+            assert not key(seq+'n')[0],(seq,view(raw=True))
+        assert key('jsj!]]i\bn')[0]==''
+        assert key('jsj!iri][n')[:2]==('计算机','n')
+        assert key('jsj!]]i\r')==('jsji','',[])
+        assert key('b!qn')[0]==''
+        assert key('rgvn!@7fsign')[0]==''
+        assert key('jsj!iri]..\'')[0]==''
+        option('manual',True)
+        assert key('jsj!irin')[0]=='' and key('jsJirin')[0]=='' and key('jsj!]]in')[0]==''
+        option('manual',False)
+    option('normal',False)
+    page=key('b!u')[2];assert len(page)>=2
+    assert key('_n',clear=False)[:2]==(page[1],'n')
+    assert key('jsjirin\r')==('jsjirin','',[])
+    key('jsj!iri');assert key('!',clear=False)[1]=='jsj'
+    assert key('irin\r',clear=False)==('jsjirin','',[])
+    print('Locked focused final slot / skipped vowels / unlocked 256+ / tone / manual PASS')
+
+def slot_regression():
+    for erase in ('\b','%') if undo_mode else ('\b',):
+        for normal in (False,True):
+            option('normal',normal)
+            for prefix in ('jsj!iri','jsJiri','jisrji' if normal else 'jsjiri'):
+                seq=prefix+(']' if '!' not in prefix and 'J' not in prefix else '[')
+                before=key(seq[:-1]);key(seq);result=key(erase,clear=False)
+                if undo_mode=='1':
+                    assert result==before,(seq,before,result)
+                else:
+                    assert view(raw=True)[0]=='ji 〔s〕 ji 锁3字',(seq,view(raw=True))
+                    assert key('r',clear=False)[0]=='' and view(raw=True)[0]=='ji 〔sr〕 ji 锁3字'
+                    if '!' in prefix or 'J' in prefix:assert key(']n',clear=False)[:2]==('计算机','n')
+                    assert key(seq+erase+'\r')[0]==('jisji' if prefix=='jisrji' else 'jsJii' if prefix=='jsJiri' else 'jsjii')
+            if undo_mode:
+                from itertools import permutations
+                for parts in permutations(('SZ','.','r')):
+                    suffix=''.join(parts);seq='jsj!]'+suffix
+                    for count in range(1,len(suffix)+1):
+                        expected=suffix[:-count]
+                        assert key(seq+erase*count+'\r')[0]=='jsj'+expected,(seq,count)
+                        if undo_mode=='0':
+                            key(seq+erase*count)
+                            slot='s'+('r' if 'r' in expected else '')+('4' if '.' in expected else '')+''.join(v for v in expected if v.isupper())
+                            assert view(raw=True)[0].startswith('j 〔'+slot+'〕 j'),(seq,count,view(raw=True))
+                if undo_mode=='0':
+                    for seq,expected in [('jsj!]r.SZ]i[','jsjr.Si'),('jsj!]SZ.r]i[','jsjSZ.i'),('jsj!]S.rZ]i[','jsjS.ri'),('jsj!@7i]SZ.r[','jsjSZ.r'),('jsj!@7i]SZ.r','jsjiSZ.'),('jsj!@7i]r.SZ','jsjir.S')]:
+                        assert key(seq+erase+'\r')[0]==expected,(seq,expected)
+                    assert key('jsj!]S.rZ]i['+erase*2+'\r')[0]=='jsjS.i'
+                    assert key('jsj!]S.rZ]i['+erase*3+'\r')[0]=='jsjSi'
+                seq='rgvn!@7fs1.ig['
+                if undo_mode=='0':
+                    assert key(seq+erase+'\r')[0]=='rgvnfs.g'
+                    assert key(seq+erase*2+'\r')[0]=='rgvnfsg'
+                    key(seq+erase*2);assert '人工〈〔v〕 ng〉' in view(raw=True)[0],view(raw=True)
+                else:assert key(seq+erase)==key(seq[:-1])
+        option('normal',False)
+        assert key('jsjiri'+erase+'\r')==('jsjir','',[])
+        if undo_mode=='1':
+            assert key('rgv!@7fs1+n+'+erase*3)==key('rgv!@7fs1')
+            assert key('rgvn!@60'+erase)==key('rgvn!@6')
+        else:
+            assert key('rgvn!@60'+erase)==key('rgvn!')
+            assert key('jsj!iri[.['+erase+'\r')[0]=='jsjri.'
+            assert key('jsj!iri[.'+erase+'\r')[0]=='jsjiri'
+            assert key('jsj!].r'+erase+'\r')[0]=='jsj.'
+            assert key('jsj!iri['+erase+'r'+erase+'\r')[0]=='jsjii'
+    print('Focused backspace / raw / segment / history PASS',undo_mode)
+
+def navigation_regression(entry):
+    left,up,right,down=range(0xff51,0xff55)
+    def snap(session=sid):
+        ctx=Context(c.sizeof(Context)-4);assert r.RimeGetContext(session,c.byref(ctx))
+        try:return ctx.c,ctx.h,ctx.n  # composition cursor, highlighted row, page count
+        finally:r.RimeFreeContext(c.byref(ctx))
+    def press(code,mask=0,handled=True,session=sid):
+        actual=r.RimeProcessKey(session,code,mask)
+        assert bool(actual)==handled,(entry,hex(code),mask,actual,view(session,True))
+        co=Commit(c.sizeof(Commit)-4)
+        if r.RimeGetCommit(session,c.byref(co)):
+            text=co.text.decode();r.RimeFreeCommit(c.byref(co));raise AssertionError((code,text))
+    r.RimeClearComposition(sid)
+    for mask in (0,1,4,8,5,9):
+        for code in (left,right,up,down):press(code,mask,False)
+    assert view()==('',[])
+    key('jsj');original=view(raw=True)
+    for mask in (1,4,8,5,9):
+        for code in (left,right,up,down):
+            if os.getenv('NAV_TEST')=='custom' and (code,mask)==(down,4):continue
+            press(code,mask,False)
+    assert view(raw=True)==original and snap()[1]==0
+    press(down);assert snap()[1]==1,snap()
+    press(up);assert snap()[1]==0,snap()
+    if os.getenv('NAV_TEST')=='custom':
+        press(down,4);assert snap()[1]==1
+        press(ord('%'));assert snap()[1]==0
+        press(ord('&'));assert snap()[1]==1
+    press(left);assert snap()[0]==2,snap()
+    press(0xff50);assert snap()[0]==0,snap()
+    press(right);assert snap()[0]>0,snap()
+    press(0xff57);assert view(raw=True)==original
+    key('jsj');press(left);press(0xffff);assert key('\r',clear=False)[0]=='js'
+    for seq,raw in [('jsj!iri','jsjiri'),('jsJiri','jsJiri'),('rgvn!@7fs','rgvnfs')]:
+        key(seq);before=view(raw=True)
+        press(down);assert snap()[1]==1,(seq,snap())
+        press(up);assert snap()[1]==0
+        press(left);assert snap()[0]==len(seq.split('!')[0] if '!' in seq else 'jsj')-1,(seq,snap())
+        press(right);assert view(raw=True)==before,(seq,view(raw=True),before)
+        press(0xff50);assert snap()[0]==0
+        press(0xff57);assert view(raw=True)==before
+        press(left);assert key('\r',clear=False)==(raw,'',[])
+    key('jsj!ir');press(left);assert key('i',clear=False)[1]=='ji sr ji 锁3字'
+    key('jsj!iri');press(left);assert key('[\b',clear=False)[1]=='ji s ji 锁3字'
+    key('rgvn!@7fs');press(left);assert key('1',clear=False)[1].startswith('人工')
+    for seq in ('b!q','x'*40):
+        key(seq);before=view(raw=True)
+        for code in (up,down):press(code,0,False)
+        assert view(raw=True)==before
+    other=V(r.RimeCreateSession());assert other.value
+    try:
+        assert r.RimeSelectSchema(other,entry.encode());key('jsj!iri');key('jsj',session=other)
+        press(down,session=other);assert snap(other)[1]==1 and snap()[1]==0
+        press(left);assert snap()[0]==2 and snap(other)[1]==1
+        assert key('\r',clear=False)[0]=='jsjiri'
+    finally:r.RimeDestroySession(other)
+    print(entry,'native cursor / empty and modified arrows / lock / segment / sessions PASS',os.getenv('NAV_TEST'))
+
+def verify(entry):
+    r.RimeClearComposition(sid)
+    assert r.RimeSelectSchema(sid,entry.encode()),entry
+    option('normal',False);option('private',True)
+    if os.getenv('NAV_TEST'):
+        navigation_regression(entry);return
+    if undo_mode:
+        slot_regression();return
+    literal_regression()
+    if not any(os.getenv(k) for k in ('CUSTOM_TEST','HOST_TEST','RULE_TEST','FOLLOW_TEST')):slot_regression()
+    if not any(os.getenv(k) for k in ('CUSTOM_TEST','HOST_TEST','RULE_TEST','FOLLOW_TEST')):locked_auto_regression()
+    if os.getenv('RULE_TEST'):
+        option('manual',True)
+        for seq,w in [('zgso','中国'),('jsjiri','计算机'),('jsjuri','计算机'),('jsjrii','计算机'),('jsjri','计算机'),('jsjiiri','计算机')]:
+            page=key(seq)[2];found=False
+            for _ in range(30):
+                cxt=Context(c.sizeof(Context)-4);assert r.RimeGetContext(sid,c.byref(cxt))
+                candidates=[(cxt.cands[i].text.decode(),(cxt.cands[i].comment or b'').decode()) for i in range(cxt.n)];r.RimeFreeContext(c.byref(cxt))
+                for word,comment in candidates:
+                    if word==w:
+                        if seq=='jsjiri':assert '纠错' not in comment and '模糊' not in comment
+                        else:assert comment.startswith('模糊' if seq=='zgso' else '纠错'),(seq,word,comment)
+                        found=True;print(seq,word,comment);break
+                if found:break
+                nxt=key('=',clear=False)[2]
+                if nxt==page:break
+                page=nxt
+            assert found,(seq,page)
+        print(entry,'fuzzy / correction PASS');return
+    if os.getenv('CUSTOM_TEST'):
+        for code,mask in [(106,5),(65477,8),(65478,0)]:
+            key('jsj');r.RimeProcessKey(sid,code,mask);assert view()[0]=='j s j 锁3字',(code,mask,view())
+        assert key('jsJiYJ\x03')==('jsJiYJ','',[])
+        assert key('jsJiYJ')[1].startswith('jiYJ s j'),key('jsJiYJ')
+        assert key('JsJ')==key('jsj!')
+        for seq in ('jsj%YJ','jsj%ZS','jsj%iyj','jsj!iYJ]rSZ]iMJ','jsj%]SZ','jsj%]rsz'):
+            result=key(seq); assert '计算机' in result[2],(seq,result)
+        assert key('jsj%iyj')[1].startswith('jiYJ s j')
+        assert key('jsj!i]r]imj\r')==('jsjirimj','',[])
+        assert key('jsj!i]r]iMJ\r')==('jsjiriMJ','',[])
+        assert key('jsj%iyj]rsz]imj1')[0]=='计算机'
+        assert key('rgvn%&7fRR]s1.i]g1')[0]=='人工智能'
+        print(entry,'custom bindings / aux / second-aux PASS');return
+    if os.getenv('HOST_TEST'):
+        page=key('jsjiri')[2];assert '稷祘稷' in page,page
+        option('local',True);assert '稷祘稷' not in key('jsjiri')[2]
+        option('local',False);print(entry,'synthetic native pinyin dictionary PASS');return
+    option('manual',True)
+    for seq in ('zgso','jsjuri','jsjrii','jsjri','jsjiiri'):
+        page=key(seq)[2]
+        for _ in range(30):
+            cxt=Context(c.sizeof(Context)-4);assert r.RimeGetContext(sid,c.byref(cxt))
+            comments=[(cxt.cands[i].comment or b'').decode() for i in range(cxt.n)];r.RimeFreeContext(c.byref(cxt))
+            assert all(not v.startswith(('模糊','纠错')) for v in comments),(seq,comments)
+            nxt=key('=',clear=False)[2]
+            if nxt==page:break
+            page=nxt
+    option('manual',False)
+    for seq,word in [('hxly','还行'),('buuh','补上'),('jsjiri','计算机'),('dbiauu','打不出'),('uvyieh','是这样')]:
+        assert not key(seq[:3])[0]
+        result=key(seq);assert word in result[2],(seq,result)
+        if seq in ('hxly','buuh','jsjiri'):
+            assert key(seq+'n\r')==(seq+'n','',[]),seq
+            assert key(seq+'{')[0]==word[0] and key(seq+'}')[0]==word[-1]
+    for seq,expected in [('jsjiri', 'jsj〔iri〕 · 补韵'),('jsj', '〔jsj〕 · 声母'),('jsj!i.r', 'ji4 〔sr〕 j 锁3字')]:
+        key(seq);assert view(raw=True)[0]==expected,(seq,view(raw=True))
+    for seq in ['jsj','jsjiri','b!','jsj!iri','jsJiri']:
+        assert key(seq+'67890')==key(seq),seq
+    for base_key,mask,seq,expected in [(49,1,'b','b!'),(50,1,'rgvn!','rgvn!@'),(91,1,'jsjiri',None)]:
+        if expected:want=key(expected)
+        key(seq);r.RimeProcessKey(sid,base_key,mask)
+        if expected:assert view()==want[1:],(seq,view(),want)
+        else:
+            commit=Commit(c.sizeof(Commit)-4);assert r.RimeGetCommit(sid,c.byref(commit));assert commit.text.decode()=='计';r.RimeFreeCommit(c.byref(commit))
+    for cap in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ':
+        assert key('h'+cap)==key('h'+cap.lower()+'!'),cap
+    for fn in [lambda x:(ord(x),0),lambda x:(ord(x.lower()),1),lambda x:(ord(x),1)]:
+        for seq in ['JsJiri','JSJiri','jsJiri','jSJiri']:
+            result=key(seq,uppercase=fn);assert result==key('jsj!iri'),(seq,result)
+    assert key('JsJ\b')==key('Js')
+    assert key('JsJ\b\b')==key('J')
+    assert key('b!u/')==key('b!/u')==key('b\tu/') and '补' in key('b!u/')[2]
+    assert '锁1字' in key('b!q')[1],key('b!q')
+    assert key('b!q\b')==key('b!')
+    assert key('jsj!iri')[1].startswith('ji sr ji')
+    assert key('jsj!]r')[1].startswith('j sr j') and '计算机' in key('jsj!)r')[2]
+    assert key('jsj!]r[i')==key('jsj!)r(i')
+    assert key("jsj!i.r.i'1")[0]=='计算机'
+    assert key("jsJiri]..'1")[0]=='计算机'
+    assert key("jsjiri..'")[1]=='jsjiri441'
+    assert key('jsj=')[2]!=key('jsj')[2]
+    assert key('jsjiri]')[1]=='ji sr ji 锁3字',key('jsjiri]')
+    assert key('`jisrji]')[1]=='ji sr ji 锁3字',key('jisrji]')
+    key('`')
+    assert key('rgv!@7fs1+n+')[1].startswith('人工〈v n〉'),key('rgv!@7fs1+n+')
+    assert key('rgv!@7fs1+n!')[1]==key('rgv!@7fs1+n+')[1]
+    for glyph,other in zip('！＠（）｛｝［］','!@(){}[]'):
+        want=key('jsj'+other)
+        for code in [0x01000000+ord(glyph)]+([] if glyph in '（）' else [ord(glyph)]):
+            key('jsj');r.RimeProcessKey(sid,code,0)
+            co=Commit(c.sizeof(Commit)-4);text=''
+            if r.RimeGetCommit(sid,c.byref(co)):text=co.text.decode();r.RimeFreeCommit(c.byref(co))
+            assert (text,*view())==want,(glyph,code,want,text,view())
+    assert key('jsj=-')==key('jsj')
+    for seq,w in [('vg','中国'),('nh','你好'),('zrmija','自然码'),('rgvnfsig','人工智能'),('hlke/,','好了')]:
+        assert w in key(seq)[2],(seq,key(seq))
+    assert key('b!u/\b')==key('b!u')
+    assert key('rgvn!@7fs1.ig\x1b')==('','',[])
+    assert key('rgvn!fsig@71.1')[0]=='人工智能'
+    assert key('rgvnfsig~71.1')[0]=='人工智能'
+    assert key('jsj!iri].')[1]=='ji4 sr ji 锁3字'
+    for i in range(1,6):
+        page=key('jsj')[2];assert len(page)>=i,page
+        assert key(str(i),clear=False)[0]==page[i-1],(i,page)
+    assert key('rgvn!@7fs1.ig1')[0]=='人工智能'
+    assert key('rgvn\t~7fs1.ig1')[0]=='人工智能'
+    assert key('RGVN@7fs1.ig1')[0]=='人工智能'
+    assert key('rgvn!@7fs1\b')==key('rgvn!@7fs')
+    assert key('rgvn!@7fs')==key('rgvn!@60fs')
+    for d,n in [('6',1),('7',2),('8',3),('89',2),('80',4),('69',1),('800',4)]:
+        result=key('rgvn!@'+d);assert '分段 1–'+str(n) in result[1] and all(len(x)==n for x in result[2]),(d,result)
+    key('rgvn!@7fs');assert not tap(0) and view()[0].startswith('人工'),view()
+    key('.ig',clear=False);assert tap(0)=='人工智能'
+    assert key('`nihk1')[0]=='你好'
+    assert key('nihk67890')==key('nihk')
+    assert key('jsj!iri1')[0]=='计算机'
+    assert key('rfgsving@7'+'1.1')[0]=='人工智能'
+    key('`');option('manual',True);assert key('hxlyn')[0]=='';option('manual',False)
+    if name.endswith('_pe'):
+        page=key('jsj')[2]
+        for _ in range(12):
+            if '减速机' in page:break
+            page=key('=',clear=False)[2]
+        assert '减速机' in page and key('xabc1')[0]=='专属短语',page
+        option('local',True);assert '减速机' not in key('jsj')[2] and '专属短语' not in key('xabc')[2];option('local',False)
+    print(entry,'uppercase / lock / segment / cursor / number / undo / native tap PASS',flush=True)
 try:
-    schema=c.create_string_buffer(128)
-    assert r.RimeGetCurrentSchema(sid,schema,len(schema)) and schema.value==b'mortis_ziranma_huishou'
     if os.getenv('PROBE'):
-        for i,key in enumerate(os.environ['PROBE']):send(key,clear=i==0)
+        for i,k in enumerate(os.environ['PROBE']):send(k,clear=i==0)
         sys.exit(0)
-    if len(sys.argv)==1:
-        check_layouts()
-        check_preedit()
-        check_shared_mode()
-        check_segments()
-        for k,n in zip(('h','hx','hxl','hxly','jsjir','jsjiri'),(1,2,3,2,3,3)):
-            text,pre,options=send(k)
-            assert not text and pre==k and len(options[0])==n,(k,options)
-        for k in ('jsjir','jsjiri','jsjiri996','zrmij','vgrso','jsjkx','vggid','vgrmyh','rgvnfs'):
-            text,pre,options=send(k)
-            assert not text and pre==('jsjiri441' if k=='jsjiri996' else k) and options,(k,options)
-            if k.startswith('jsjir'): assert options[0]=='计算机'
-            while options:
-                assert all(len(w) not in (5,6) for w in options),(k,options)
-                if len(options)<5: break
-                next_page=send('=',clear=False,quiet=True)[2]
-                if next_page==options: break
-                options=next_page
-        assert send('rgvnfs')[2][0]=='人工智能'
-        assert send('vhrmghg')[2][0]=='中华人民共和国'
-        for k,w in [('hx','还行'),('hxl','还行'),('hxly','还行'),('bu','补上'),('buu','补上'),('buuh','补上')]:
-            text,pre,options=send(k)
-            assert not text and pre==k and w in options,(k,options)
-        first=send('hx')[2]
-        assert first[0]=='还行' and send('bu')[2][1]=='补上'
-        assert send('hx-')==('', 'hx', first)
-        text,pre,second=send('hx=')
-        assert not text and pre=='hx' and second and first!=second
-        assert send('-',clear=False)==('', 'hx', first)
-        for k,w in [('hx[','还'),('hx]','行'),('hx_[',first[1][0]),('hx_]',first[1][-1]),('hx=]',second[0][-1]),('jsj[','计'),('jsj]','机')]:
-            assert send(k)==(w,'',[]),k
-        assert not list(test.glob('*.count-*.txt'))
-        for ch in '-=[]':
-            assert not r.RimeProcessKey(sid,ord(ch),0),ch
-        for k,w in [('hxly','还行'),('buuh','补上'),('hxly77','还行'),('buuh89','补上')]:
-            assert send(k)[2][0]==w
-        assert send('hxlyn')[:2]==('还行','n')
-        assert send('buuhn')[:2]==('补上','n')
-        assert send('hxly buuh ')[0]=='还行补上'
-        assert send('jsji')[2][0]=='计算机'
-        assert send('jsji8')[2][0]=='窘急'
-        for k,w in [('hlke','好了'),('hlke80','好了'),('hkle','海客'),('xlye','行了'),
-                    ('qlue','去了'),('ulve','睡了'),('wlje','完了'),('ylbe','有了'),
-                    ('hdke','好的'),('uiui','数尺'),('rgvnfsig','人工智能')]:
-            text,pre,options=send(k)
-            assert not text and options[0]==w,(k,options)
-        assert send('hlked')[:2]==('好了','d')
-        # Even learned direct hits must not outrank R words or R combinations.
-        for k,w in [('hlke','海客'),('vsgo','中国')]:
-            first=send(k)[2][0]
-            assert first!=w
-            for _ in range(3):
-                assert send(find_word(k,w),clear=False)[0]==w
-                assert send(k)[2][0]==first
-        assert send('hlke=_@')[2][0]=='海客'
-        assert send('hlke@')[2][0]=='好了'
-        assert send('jsji/')[1]=='jsji3'
-        # A tone locks the shortest reading, even with a longer word highlighted.
-        assert send('jsji_/')==send('jsji/')
-        original=send('xn')
-        assert len(original[2][0])==2
-        single=send("xn'")
-        assert single[:2]==('','xn1') and '新' in single[2] and '心' in single[2]
-        assert send('.',clear=False)==single
-        assert send('\b',clear=False)==original
-        assert send('xn6')==single
-        hk=send('hk')
-        third=send('hk/')
-        assert third[:2]==('','hk3') and third[2][0]=='好'
-        assert send('\b',clear=False)==hk
-        assert send('hk\\')[1]!='hk3'
-        assert send('hk8')==send('hk//')==third
-        assert send('hk/ ')==('好','',[])
-        assert send('hlke/,')==send('hlke80')
-        # Shift+uppercase, uppercase alone and Shift+lowercase must agree.
-        for new,old in [('jsjiriRRQ',"jsjiri..'"),('hxlyW;','hxly77'),('hlkeET','hlke/,'),
-                        ('hkEE','hk/'),('hkE\b','hk'),('dbiL','dbi\t'),('dbiL\b','dbi'),
-                        ('dbiLauuERQ','dbi\tauu896'),('dbiLauu\t','dbi\tauu\t'),
-                        ('dbi\tauuL2L','dbi\tauu\t2\t')]:
-            expected=send(old,quiet=True)
-            for mode in (None,lambda ch:(ord(ch),0),lambda ch:(ord(ch.lower()),1)):
-                actual=send(new,quiet=True,uppercase=mode)
-                assert actual==expected,(new,old,actual,expected)
-        for ch in 'qwertl':assert send('h'+ch,quiet=True)[:2]==('','h'+ch)
-        assert send('hlkeET ')==('好了','',[])
-        assert send('nhmika//,')==send('nhmika880')
-        assert send('/')[2][0]=='、'
-        for k,display,w in [("h'",'h1','花'),('bu/','bu3','补'),("hxl;",'hxl2','还行'),
-                            ("vgs'",'vgs1','中国'),('jsjir.','jsjir4','计算机'),
-                            ("jsjir..'",'jsjir441','计算机'),("zrmij.;/",'zrmij423','自然码')]:
-            text,pre,options=send(k)
-            assert not text and pre==display and w in options,(k,pre,options)
-            while options:
-                assert all(len(x)==len(w) for x in options),(k,options)
-                if len(options)<5: break
-                page=send('=',clear=False,quiet=True)[2]
-                if page==options: break
-                options=page
-        assert send("jsjir..'/")==send('jsjir996')
-        assert send("jsjir..'n")[:2]==('计算机','n')
-        for k,display,w in [("hxly;;",'hxly22','还行'),('buuh/.','buuh34','补上'),
-                            ("jsjiri..'",'jsjiri441','计算机'),("zrmija.;/",'zrmija423','自然码'),
-                            ('wmof/,','wmof35','我们'),('nhmika//,','nhmika335','你好吗'),
-                            ("uuii/'",'uuii31','史诗'),("vsgo6;",'vsgo12','中国')]:
-            text,pre,options=send(k)
-            assert not text and pre==display and options[0]==w,(k,pre,options)
-            lengths=list(map(len,options))
-            assert lengths==sorted(lengths,reverse=True) and lengths[0]==len(w)
-            assert send('.,',clear=False,quiet=True)==(text,pre,options)
-        assert send("ma____'")[1]=='ma1'
-        r.RimeProcessKey(sid,39,1<<30)  # releasing the first quote is not another tap
-        assert send("'",clear=False)[1]=='ma1'
-        assert send('\b',clear=False)[1]=='ma'
-        assert send(';',clear=False)[1]=='ma2'
-        assert send("vgso''")[1]=='vgso11'
-        assert send("vgso';")==send('vgso67')
-        assert send('hxly;;')==send('hxly77')
-        assert send('hxly;;n')[:2]==('还行','n')
-        assert send('gl/ ')[0]=='改'
-        r.RimeClearComposition(sid)
-        assert not r.RimeProcessKey(sid,ord(';'),0)  # no semicolon mapping in the test preset
-        assert send(',')[0]=='，'
-    for k,w in [('ai','爱'),('an','安'),('ou','欧'),('er','儿'),('vg','中国'),('vgs','中国'),('vgso','中国'),('jsj','计算机'),('jsjiri','计算机'),('zrm','自然码'),('rgvn','人工智能'),('urf','输入法'),('vgn','赵姑娘'),('vgr','中国人'),('nhm','你好吗'),('wmd','我们的'),('bjdx','北京大学'),('urfuua','输入法'),('vgrsof','中国人'),('nhmika','你好吗'),('zrmija','自然码')]:
-        text,pre,cands=send(k)
-        assert not text and pre==k and w in cands,(k,w)
-    assert send('vgN')[:2]==('中国','n')
-    assert send('vgson')[:2]==('中国','n')
-    assert send('jsjirin')[:2]==('计算机','n')
-    # 计算机病毒 and 中国人口学会 should not delay a completed three-character word.
-    assert send('jsjirib')[:2]==('计算机','b')
-    assert send('vgrsofk')[:2]==('中国人','k')
-    assert send('vsg')[0]==''
-    assert send('vsgor')[:2]==(send('vsgo')[2][0],'r')
-    manual=b'mortis_ziranma_huishou_manual'
-    r.RimeSetOption(sid,manual,1)
-    for k,w in [('vsgo','中国'),('zirjma','自然码'),('jisrji','计算机'),('jisrjike','计算机课'),('vsgorf','中国人')]:
-        find_word(k,w)
-    r.RimeSetOption(sid,manual,0)
-    assert send('jsjiri996n')[:2]==('计算机','n')
-    assert send('zrmija978n')[:2]==('自然码','n')
-    assert '奥迪车' in send('adioie')[2]
-    text,pre,options=send('vga')
-    assert not text and pre=='vga' and any(w.startswith('中国') and len(w)==3 for w in options)
-    choice=next(w for w in options if w.startswith('中国') and len(w)==3)
-    assert send(str(options.index(choice)+1),clear=False)[0]==choice
-    assert choice in send('vga')[2]
-    assert choice in (test/'mortis_ziranma_huishou.words.txt').read_text('utf8')
-    if os.getenv('CHECK_TRIPLES'):
-        triples=set()
-        with (test/'mortis_ziranma_huishou.lex').open(encoding='utf8') as src:
-            for line in src:
-                if line.startswith('!'):continue
-                path,kind,d,tone,weight,w=line.split()
-                if kind=='R' and len(tone)==3:
-                    assert path==d[::2]+d[1::2]
-                    triples.add(path[:3])
-        for k in sorted(triples):
-            text,pre,options=send(k,quiet=True)
-            assert not text and pre==k and len(options[0])==3,(k,text,pre,options)
-        print('Three-initial codes checked:',len(triples),flush=True)
-    if len(sys.argv)==1:
-        assert send('uuii')[2][0]=='实施'
-        for i in range(2):
-            assert send('uuii86 ')[0]=='史诗'
-            assert send('uuii')[2][0]=='史诗';send('uu');send('uui')
-            assert send('uiui')[2][0]=='数尺'
-        assert send('vg nh !')[0]=='中国你好'
-        send('nh_@');assert send('nh')[2][0]!='你好';send('nh@');assert send('nh')[2][0]=='你好'
-    assert send('vgnh')[2][0]=='中国你好'
-    assert send('uuii')[2][0]=='史诗'
-    assert send('uuii86n')[:2]==('史诗','n')
-    if len(sys.argv)==1:
-        # Ordinary Ziranma accepts a missing final only on the last syllable.
-        r.RimeGetOption.restype=c.c_bool
-        normal=b'mortis_ziranma_huishou_normal'
-        r.RimeClearComposition(sid)
-        assert not r.RimeGetOption(sid,normal)
-        assert send('`')==('','',[])
-        assert r.RimeGetOption(sid,normal)
-        text,pre,options=send('nh')
-        assert not text and pre=='nh' and '你好' not in options and all(len(w)==1 for w in options)
-        text,pre,options=send('n')
-        assert not text and pre=='n' and options and all(len(w)==1 for w in options)
-        partial=send('ih',clear=False)
-        assert partial[:2]==('','nih') and partial[2][0]=='你好' and all(len(w)==2 for w in partial[2])
-        assert send('k',clear=False)[2][0]=='你好'
-        assert send('\b',clear=False)==partial
-        assert send('nih8')==partial
-        assert send('jisrj')[2][0]=='计算机'
-        assert send('rfgsvin')[2][0]=='人工智能'
-        assert send('nihkma')[2][0]=='你好吗'
-        assert send('jisrji')[2][0]=='计算机'
-        assert send('rfgsving')[2][0]=='人工智能'
-        assert send('hlke')[2][0]=='海客'
-        assert send('hkle')[2][0]=='好了'
-        assert send('aaerbaniya')[2][0]=='阿尔巴尼亚'  # 5-character direct words still work
-        # Tones narrow a full code, and the old letter-by-letter auto-commit is off.
-        assert send('nihk88')[:2]==('','nihk33') and send('nihk88')[2][0]=='你好'
-        assert send('nihkE/')==send('nihk88')
-        assert send('nihkL')==send('nihk\t')
-        assert send('nihkLL')==send('nihk')
-        text,pre,options=send('nihk')
-        assert not text and options[0]=='你好'
-        text,pre,options=send('m',clear=False)
-        assert text=='' and pre=='nihkm' and options[0]=='你好吗'
-        text,pre,options=send('a',clear=False)
-        assert text=='' and pre=='nihkma' and options[0]=='你好吗'
-        r.RimeClearComposition(sid)
-        # Switching with a live composition re-renders the same input in the other mode.
-        assert send('nihk')[2][0]=='你好'
-        text,pre,options=send('`',clear=False)
-        assert not r.RimeGetOption(sid,normal) and text=='' and pre=='nihk' and '你好' in options
-        text,pre,options=send('`',clear=False)
-        assert r.RimeGetOption(sid,normal) and not text and pre=='nihk' and options[0]=='你好'
-        # Confirming in normal mode still feeds the shared usage counts.
-        before=counts()
-        assert send('nihk ')[0]=='你好'
-        after=counts()
-        key='nihk33你好'
-        assert after.get(key,0)==before.get(key,0)+1,(before.get(key),after.get(key))
-        assert send('nih ')==('你好','',[])
-        assert counts()[key]==after[key]+1
-        # A composed phrase selected in normal mode is stored as a user word and
-        # can then be found through its shouhui shorthand after switching back.
-        words_file=test/'mortis_ziranma_huishou.words.txt'
-        assert not any(line.startswith('W nihkaa ') for line in words_file.read_text('utf8').splitlines())
-        choice=find_word('nihkaa','你好啊')
-        assert send(choice,clear=False)[0]=='你好啊'
-        rows=words_file.read_text('utf8').splitlines()
-        assert any(line.startswith('W nihkaa ') and line.endswith(' 你好啊') for line in rows),rows
-        assert '你好啊' in send('nihka')[2]
-        assert not any(line.startswith('A ') for line in rows),rows
-        assert send('`')==('','',[])
-        assert not r.RimeGetOption(sid,normal)
-        assert '你好啊' in send('nha')[2]
-        assert send('hx')[2][0]=='还行'
-        # Test both menu presentation and the actual submitted candidate.
-        context=b'mortis_ziranma_huishou_context'
-        private=b'mortis_ziranma_huishou_private'
-        assert r.RimeGetOption(sid,context)
-        original=send('vnig')[2]
-        assert original[:3]==['只能','职能','智能']
-        second=send('=',clear=False)[2]
-        short=send('vn')[2]
-        assert send('rgfs vn')==('人工','vn',short)
-        ranked=['智能','只能','职能']+original[3:]
-        assert send('ig',clear=False)==('','vnig',ranked)
-        assert send('=',clear=False)[2]==second
-        assert send('-',clear=False)[2]==ranked
-        assert send(']',clear=False)[0]=='能'
-        assert send('vnig')[2]==original
-        for opt,off in ((context,0),(private,1)):
-            r.RimeClearComposition(sid)
-            assert send('rgfs ')[0]=='人工'
-            r.RimeSetOption(sid,opt,off)
-            assert send('vnig')[2]==original
-            assert send('rgfs vnig')[2]==original
-            r.RimeSetOption(sid,opt,1-off)
-            assert send('vnig')[2]==original
-        for boundary in (',','v\x1b','v\b','``'):
-            assert send('rgfs '+boundary+'vnig')[2]==original
-        assert send('rgfs vnig2')[0]=='人工只能'
-        assert send('vnig@')[2][0]=='只能'
-        assert send('rgfs vnig')[2][0]=='只能'
-        assert send('@',clear=False)[2][0]=='只能'
-        assert send('`rfgs ving')[2][0]=='智能'
-        assert send(' ',clear=False)[0]=='智能'
-        assert send('`rgfs vnig ')[0]=='人工智能'
-        assert send('rgfs vnign')[:2]==('人工智能','n')
-        # No prebuilt answers; exercise both beam search and literal selection.
-        with (test/'mortis_ziranma_huishou.lex').open(encoding='utf8') as src:
-            assert not any(row.endswith((' 打不出\n',' 是这样\n',' 墨然码\n')) for row in src)
-        for code,word in [('dbiauu','打不出'),('uvyieh','是这样'),('dbiauu896','打不出'),('uvyieh999','是这样')]:
-            text,pre,page=send(code)
-            assert not text and page[0]==word,(code,text,pre,page)
-        assert send('`dabuiu')[2][0]=='打不出'
-        assert send('uiveyh')[2][0]=='是这样'
-        assert send('`')==('','',[])
-        def history():return counts(),words_file.read_bytes()
-        before=history()
-        # Locked initials: complete matches, shorter words, then characters.
-        locked=send('mrm\t')
-        assert all(len(w)==3 for w in locked[2])
-        assert '每日' in send('=',clear=False)[2]
-        assert send('-',clear=False)==locked
-        assert '分段 3/3' in send('= ',clear=False)[1]
-        assert '分段 1/3' in send('\b',clear=False)[1]
-        assert send('\b',clear=False)==locked
-        send('o',clear=False)
-        assert '分段 2/3' in select_part('墨')[1]
-        assert send('\x1b',clear=False)==('','',[])
-        send('mrmLoja');locate('默然码',True)
-        send('mrmLojaRWE')
-        assert select_part('墨')[1].startswith('墨  rj2 ma3')
-        assert select_part('然')[1].startswith('墨然  ma3')
-        assert send('\x1b',clear=False)==('','',[])
-        assert history()==before
-        # Neither canceling nor confirming in private mode teaches a prefix.
-        assert '墨然' not in send('mrhuojvb~')[2]
-        r.RimeSetOption(sid,private,1)
-        send('mrmoja~');select_part('墨');select_part('然');finish_part('码','墨然码')
-        r.RimeSetOption(sid,private,0)
-        assert history()==before and '墨然' not in send('mrhuojvb~')[2]
-        send('mrm\toja');select_part('墨');select_part('然')
-        assert send('\b',clear=False)[1].startswith('墨  rj')
-        select_part('然')
-        assert history()==before
-        finish_part('码','墨然码')
-        assert 'W morjma 423 墨然码' in words_file.read_text('utf8')
-        assert counts()['morjma423墨然码']==1
-        assert send('mrm')[2][0]=='墨然码'
-        assert send('`morjma')[2][0]=='墨然码'
-        assert send('`')==('','',[])
-        check_rare_context(context,private)
-        check_learned_segment(words_file,private)
-        before=history()
-        assert '锁3字' in send('dbi\tauu')[1]
-        send('\t',clear=False);select_part('打');select_part('不')
-        assert send('\b',clear=False)[1].startswith('打  bu')
-        assert send('\x1b',clear=False)==('','',[])
-        assert history()==before
-        send('dbiauu~');select_part('打')
-        assert history()==before
-        finish_part('不出','打不出')
-        assert counts()['dabuiu341打不出']==1
-        assert send('dbi')[2][0]=='打不出'
-        assert send('uvyieh ')==('是这样','',[])
-        assert send('uvy')[2][0]=='是这样'
-        assert 'W uiveyh 444 是这样' in words_file.read_text('utf8')
-        before=history()
-        r.RimeClearComposition(sid);r.RimeSetOption(sid,private,1)
-        send('`dabuiu\t');select_part('打');finish_part('不出','打不出')
-        assert history()==before
-        r.RimeSetOption(sid,private,0)
-        # Select a character beyond the first page, then retry the whole word.
-        page=send('dabuiu\t==')[2];assert page and '大' not in page
-        novel=page[0]+'布初'
-        send('1',clear=False);select_part('布')
-        assert history()==before
-        finish_part('初',novel)
-        # The first use ties another learned word. A second confirmation
-        # must win by frequency, not by the text tie-breaker.
-        page=send('dabuiu')[2]
-        assert novel in page and '打不出' in page
-        assert send(str(page.index(novel)+1),clear=False)[0]==novel
-        assert sum(v for k,v in counts().items() if k.endswith(novel))==2
-        assert send('dabuiu')[2][0]==novel
-        assert any(line.endswith(' '+novel) for line in words_file.read_text('utf8').splitlines())
-        # Normal mode: select a character on a mixed page without pressing Tab.
-        before=history()
-        full=send('nihk')
-        assert full[2][0]=='你好' and full[2][4]=='你'
-        assert send('5',clear=False)[1]=='你  hk 分段 2/2'
-        assert send('\r',clear=False)==('你好','',[])
-        send('morjma');select_part('墨');select_part('然')
-        finish_part('码','墨然码')
-        before=history()
-        # Paging and undo preserve an incomplete last syllable. Only the
-        # confirmed word is learned, under the full code of the chosen reading.
-        first=send('nih')
-        assert first[2][0]=='你好'
-        assert send('=',clear=False)[1]=='nih'
-        assert send('-',clear=False)==first
-        assert select_part('你')[1]=='你  h 分段 2/2'
-        assert '分段 1/2' in send('\b',clear=False)[1]
-        assert send('\b',clear=False)==first
-        text,pre,chars=select_part('泥')
-        assert not text and pre=='泥  h 分段 2/2'
-        assert history()==before
-        assert send(str(chars.index('和')+1),clear=False)==('泥和','',[])
-        assert 'W nihe 22 泥和' in words_file.read_text('utf8').splitlines()
-        assert counts()['nihe22泥和']==1 and '泥和' in send('nihe')[2]
-        before=history()
-        send('yijmuiL');select_part('一');send('RR',clear=False)
-        assert history()==before
-        finish_part('件事','一件事')
-        assert counts()['yijmui144一件事']==1
-        assert 'W yijmui 144 一件事' in words_file.read_text('utf8').splitlines()
-        assert send('`')==('','',[])
-        assert send('hxl\tyn')[0]==''  # explicit lock bypasses normal hxly+n top-out
-        assert send('\x1b',clear=False)==('','',[])
-        assert send('hxlyn')[:2]==('还行','n')
-    for suffix in ('count-v.txt','pins.txt','words.txt'):
-        assert (test/('mortis_ziranma_huishou.'+suffix)).is_file()
-    print('PASS')
-finally:r.RimeDestroySession(sid);r.RimeFinalize()
+    for entry in entries:verify(entry)
+    if not (os.getenv('NAV_TEST') or undo_mode or os.getenv('RULE_TEST') or os.getenv('CUSTOM_TEST') or os.getenv('HOST_TEST')):
+        if not name.endswith('_pe'):
+            switch_layout(False);check_shared_mode()
+        assert not list(test.glob(name+'.count-*.txt'))
+        option('private',False);option('normal',False)
+        assert key('rgfs vnig')[2][0]=='智能'
+        assert key('rgvn!@7fs1.ig1')[0]=='人工智能'
+        assert '人工智能' in (test/(name+'.words.txt')).read_text('utf8')
+        assert key('vg nh \x01')[0]=='中国你好'
+        assert '中国你好' in (test/(name+'.words.txt')).read_text('utf8')
+        second=key('nh')[2][1];assert key('nh_\x02')[2][0]==second
+        assert key('nh\x02')[2][0]=='你好'
+        print('learning / context / join / pin PASS')
+finally:
+    r.RimeDestroySession(sid);r.RimeFinalize()
+    if name.endswith('_pe'):os.chdir(here);temp.cleanup()
+    else:
+        os.chdir(base)
+        if len(sys.argv)==1 and test.resolve().parent==Path(tempfile.gettempdir()).resolve() and test.name.startswith('mortis_ziranma_huishou_'):shutil.rmtree(test)

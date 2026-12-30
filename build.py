@@ -106,7 +106,7 @@ notices=('LICENSE','SOURCES.md','LICENSE-jieba.txt','LICENSE-pypinyin.txt',
 for name in notices:
     if not (out/name).read_text('utf8').strip():raise ValueError(f'来源或许可文件为空：{name}')
 with ZipFile(archive,'w',ZIP_DEFLATED,compresslevel=9) as z:
-    for name in ('README.md',*notices,
+    for name in ('README.md','墨然配置.html',*notices,
                  'mortis_ziranma_huishou.schema.yaml','mortis_ziranma_huishou.lex',
                  'lua/mortis_ziranma_huishou.lua','icons/mortis_mo.ico',
                  'layouts/README.md','mortis_ziranma_huishou_vertical.schema.yaml'):
