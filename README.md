@@ -8,6 +8,8 @@
 
 ## 下载与安装
 
+**手机双拼下载：** [墨然码 0.1.10](PE/README.md) · [归鹤码 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) · [回音码 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) · [循道码 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5)。直接导入对应的方案 ZIP，增强插件可选。
+
 | 平台 | 安装包 | 使用说明 |
 |---|---|---|
 | Windows · 小狼毫 | [墨然码 PC 0.1.26 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.26/mortis-ziranma-huishou-0.1.26.zip) | [安装步骤](#windows-安装) · [完整说明](package/README.md) · [版本记录与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/v0.1.26) |
@@ -111,12 +113,17 @@ patch:
 
 ## 其他方案与旧版
 
-全复码采用全拼回首，按键、宿主和数据前缀以对应分支说明为准。双拼用户请看[上方下载区](#下载与安装)。
+**当前版本**：归鹤码、回音码、循道码均已适配 CyIME 1.16.14，与墨然码 PE 0.1.10 使用同一套操作规则。点击版本号直接下载方案 ZIP，键位表和升级步骤见各自的手机说明。全复码仍按原分支规则使用。[返回下载区](#下载与安装)
 
 | 平台 | 分支 | 下载 | 使用说明 |
 |---|---|---|---|
+| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
+| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
+| Android · 首道双拼 | [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/xundao-pe/package/mortis_xundao_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
 | Android · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
 | Windows · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) | [PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
+
+**历史资料（非当前安装包）**
 
 [旧版图文手册 PDF](docs/墨然回首·使用手册.pdf) · [CJIME 时代的 PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.2) · [PC 0.1.20](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/v0.1.20) · [全部发布记录](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases)。旧手册保留作历史资料，当前按键请以本版为准。
 
