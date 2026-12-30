@@ -1,5 +1,7 @@
 # 墨然回首 · 墨然码
 
+**墨然码 QQ 群：`1017940721`**
+
 **[在线阅读《墨然码·从入门到进阶》](docs/README.md)　｜　[互动网页版](https://yixiaomoya.github.io/mortis-ziranma-huishou/)　｜　[下载 PDF（12 页，约 1.4 MB）](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf)**
 
 第一次用？切到中文「回首模式」，打 `nh`，看到「你好」高亮就按空格。手册从这个词开始，带你练习补韵、补调、局部改错和分段选词。网页版可以逐步演示，PDF 适合离线阅读和打印。
