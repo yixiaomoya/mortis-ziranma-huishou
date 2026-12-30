@@ -1,40 +1,43 @@
 schema:
-  schema_id: mortis_shoudao_huishou_pe
-  name: 回首码
-  version: '0.1.0'
+  schema_id: mortis_xundao_pe
+  name: 循道码
+  version: '0.1.5'
   language: zh
-  # CJIME V2.8 只向 external 透传组码数字和符号；键位注释由包内布局提供。
   input_scheme: external
   author: [逸筱墨]
-  description: 首道双拼，先声后韵。1–5 选号，67890 或 QWERT 补调，L 锁字或分段。
+  description: CyIME 循道码（首道双拼），末大写定位，! 锁定，@ 分段。
 switches:
   - name: ascii_mode
     reset: 0
     states: [中文, 西文]
-  - name: mortis_shoudao_huishou_pe_normal
+  - name: mortis_xundao_pe_normal
     reset: 0
     states: [回首, 普通首道双拼]
-  - name: mortis_shoudao_huishou_pe_manual
+  - name: mortis_xundao_pe_manual
     reset: 0
     states: [自动顶屏, 手动确认]
-  - name: mortis_shoudao_huishou_pe_private
+  - name: mortis_xundao_pe_private
     reset: 0
     states: [调频, 暂停学习]
-  - name: mortis_shoudao_huishou_pe_context
+  - name: mortis_xundao_pe_context
     reset: 1
     states: [原始排序, 上下文重排]
-  - name: mortis_shoudao_huishou_pe_local
+  - name: mortis_xundao_pe_local
     reset: 0
     states: [宿主扩词, 仅本地核心]
 engine:
-  processors: ['lua_processor@*mortis_shoudao_huishou_pe*P', ascii_composer, key_binder, speller, selector, navigator, punctuator, express_editor]
+  processors: ['lua_processor@*mortis_xundao_pe*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
-  translators: ['lua_translator@*mortis_shoudao_huishou_pe*T', punct_translator]
+  translators: ['lua_translator@*mortis_xundao_pe*T', punct_translator]
 speller:
-  alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';/.,[]-="
+  alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
   initials: abcdefghijklmnopqrstuvwxyz
   delimiter: " '"
   algebra:
+    # 宿主可提供无调、数字调、带声调拉丁字母或带分号辅助码的拼音。
+    - xform/;.*$//
+    - xform/[1-5]$//
+    - xlit/āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü/aaaaeeeeiiiioooouuuuvvvvv/
     - erase/^[A-Z]+$/
     - erase/^(m|n|ng|hm|hng)$/
     # 先保护零声母；尤须区分 e/ei/eng 和 she/shi/sheng。
@@ -84,7 +87,7 @@ speller:
     - abbrev/^([a-z])[a-z]$/$1/
 translator:
   dictionary: rime_ice
-  prism: mortis_shoudao_huishou_pe
+  prism: mortis_xundao_pe
   user_dict: rime_ice
   enable_user_dict: true
   enable_sentence: true
@@ -94,7 +97,19 @@ translator:
   spelling_hints: 16
   always_show_comments: true
   max_sentences: 4
-# 让 CJ 的脚本译器读取当前安装版本的参数，而非另发模型。
+  contextual_suggestions: true
+  max_homophones: 7
+  max_homographs: 7
+# Optional host model, not bundled. The core remains usable without it.
+grammar:
+  language: wanxiang-lts-zh-hans
+  collocation_max_length: 8
+  collocation_min_length: 2
+  collocation_penalty: -10
+  non_collocation_penalty: -12
+  weak_collocation_penalty: -35
+  rear_penalty: -12
+# 复用 CyIME 自带的雾凇和模型参数。
 cylm:
   __include: rime_ice.schema:/cylm
 t9:
@@ -107,14 +122,6 @@ custom_phrase:
   enable_sentence: false
 menu:
   page_size: 5
-  # 数字行兼容入口也使用此配置。CJIME V2.8 会拦截原生选词数字，
-  # 由前置 Lua 处理 1–5；不能留空，否则 CJ 会回退到 1234567890。
-  alternative_select_keys: '!@#$%'
-  alternative_select_labels: ['1', '2', '3', '4', '5']
-key_binder:
-  bindings:
-    - { when: has_menu, accept: minus, send: Page_Up }
-    - { when: has_menu, accept: equal, send: Page_Down }
 ascii_composer:
   switch_key: { Shift_L: noop, Shift_R: noop }
 punctuator:

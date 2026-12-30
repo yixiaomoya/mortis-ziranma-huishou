@@ -34960,7 +34960,6 @@ helr R hler 22 1346 孩儿
 heluxpfu D heluxpfu 4331 218 赫鲁晓夫
 helv R hlev 33 1590 海水
 hely R hley 34 3213 海上
-hemvsa R hvesma 233 2000 回首码
 henj D henj 22 5044 河南
 henjef D henjef 223 1262 河南省
 heod R hoed 31 944 火烧
@@ -36354,7 +36353,6 @@ hver D hver 45 392 会儿
 hves D hves 13 1003 挥手
 hves D hves 21 526 回收
 hves D hves 23 2000 回首
-hvesma D hvesma 233 2000 回首码
 hvey D hvey 44 2076 会上
 hvfu D hvfu 14 7600 恢复
 hvfu D hvfu 24 492 回复
@@ -60834,6 +60832,7 @@ xdld R xldd 24 1500 穴道
 xdld R xldd 24 556 学到
 xdli R xldi 34 358 雪地
 xdlxvz R xxdvlz 144 475 相对论
+xdmzda R xzddma 243 2000 循道码
 xdne R xnde 35 4888 显得
 xdng R xndg 44 429 限定
 xdni R xndi 24 414 贤弟
@@ -63566,6 +63565,7 @@ xz R xz 4 91 汛
 xzbcyg R xczybg 144 522 心脏病
 xzcf R xczf 11 1177 新增
 xzcy R xczy 14 1338 心脏
+xzddma D xzddma 243 2000 循道码
 xzei D xzei 24 380 巡视
 xzfu D xzfu 23 1299 巡抚
 xzgi R xgzi 45 666 性子

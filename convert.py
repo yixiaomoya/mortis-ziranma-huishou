@@ -52,10 +52,10 @@ def convert(source):
     add('dk', '4', 1, '扽')
     add('esdd', '34', 2000, '首道')
     add('esddexpc', '3411', 2000, '首道双拼')
-    add('hvesma', '233', 2000, '回首码')
+    add('xzddma', '243', 2000, '循道码')
     return '\n'.join(stats + sorted(rows)) + '\n'
 
 
 if __name__ == '__main__':
-    target = Path(__file__).resolve().parent / 'package/mortis_shoudao_huishou_pe.txt'
+    target = Path(__file__).resolve().parent / 'package/mortis_xundao_pe.txt'
     target.write_text(convert(Path(sys.argv[1]).read_bytes()), encoding='utf8', newline='\n')

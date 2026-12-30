@@ -1,0 +1,1404 @@
+-- 循道码 0.1.5 | 首道双拼 · 回首模式
+-- Rows in each length bucket stay sorted by path.
+local M={P={},T={}}
+-- Separate history from the desktop scheme.
+local id='mortis_xundao_pe'
+local mobile=id:sub(-3)=='_pe'
+local mode_key=id..'_normal'
+local root=rime_api.get_user_data_dir()..'/'..id..'.'
+local readings,word_tones={},{}
+local index={R={},D={}}
+local bigram,verbs,syllables={},{},{}
+local extra,used,pins,cache,parts={},{},{},{},{}
+local words,split_hints={},{}
+local defaults={vg='中国',nh='你好',wm='我们',jsj='计算机',rgvn='人工智能',zrm='自然码',erf='输入法',vgho='中国',xdm='循道码',edsd='首道'}
+local function lines(s,fn)
+  local f=io.open(root..s,'r'); if not f then return end
+  for l in f:lines() do fn(l) end; f:close()
+end
+-- An odd-length double-pinyin code lacks only the last final: nih -> nh + i.
+local function split_direct(d)
+  local s,r='','';for i=1,#d,2 do s=s..d:sub(i,i);r=r..d:sub(i+1,i+1) end
+  return s,r
+end
+local function add_rows(d,t,w)
+  local n=#t
+  if n<1 or n>16 or #d~=2*n then return end
+  local s,r=split_direct(d)
+  local rev=s..r;local tail=' '..d..' '..t..' 300 '..w
+  extra[rev..' R'..tail]=n
+  if rev~=d then extra[d..' D'..tail]=n end
+  -- Rebuild picker-only hints from confirmed user words, never from raw input.
+  -- Allow 2+1 for triples; otherwise leave at least two syllables to the right.
+  if n<3 then return end
+  local longest=n>=5 and 3 or 2
+  for i=2,longest do
+    local key=s:sub(1,i)..r:sub(1,i)
+    local hints=split_hints[key] or {}
+    hints[#hints+1]={d=d:sub(1,2*i),t=t:sub(1,i),w=w:sub(1,utf8.offset(w,i+1)-1),parent=d..t..w}
+    split_hints[key]=hints
+  end
+end
+local function add_word(line)
+  local d,t,w=line:match('^W (%a+) (%d+) (%S+)$')
+  if d and utf8.len(w)==#t then add_rows(d,t,w) end
+end
+local function rebuild_extra()
+  extra,split_hints={},{}
+  for row in pairs(words) do add_word(row) end
+end
+local function apply(line)
+  local k=line:sub(1,1)
+  if k=='P' then
+    local a,b=line:match('^P (%S+) (%S+)')
+    if a then pins[a]=b~='-' and b or nil end
+  elseif k=='L' or k=='F' then
+    local _,a,b,c=line:match('^(%S+) (%S+) (%S+) (%S+)$')
+    if k=='L' and a then local id=a..b..c;used[id]=(used[id] or 0)+1
+    elseif k=='F' and a and tonumber(b) then used[a]=tonumber(b) end
+  elseif k=='W' then
+    words[line]=true
+  end
+end
+local function save(s)
+  local k=s:sub(1,1)
+  apply(s)
+  if k=='W' then rebuild_extra() end
+  cache={};parts={}
+  local rows={};local file
+  if k=='L' then
+    local head=s:sub(3,3);file='count-'..head..'.txt'
+    for id,n in pairs(used) do if id:sub(1,1)==head then rows[#rows+1]='F '..id..' '..n..' -' end end
+  elseif k=='P' then
+    file='pins.txt';for code,w in pairs(pins) do rows[#rows+1]='P '..code..' '..w..' -' end
+  else
+    file='words.txt';for row in pairs(words) do rows[#rows+1]=row end
+  end
+  table.sort(rows)
+  local f=io.open(root..file,'w');if not f then log.error(id..': cannot save '..file);return false end
+  local ok=f:write(table.concat(rows,'\n'),'\n');local done=f:close();return ok and done
+end
+-- Static evidence only: split common dictionary compounds into 2/3 + 2/3.
+-- Context properties carry a dictionary index, never a user's text.
+local prefix_id,continuations={},{}
+local function index_pair(w,n,f)
+  if f<3 or #w~=3*n then return end
+  for i=math.max(2,n-3),math.min(3,n-2) do
+    local prefix,tail=w:sub(1,3*i),w:sub(3*i+1)
+    local slot=prefix_id[prefix] or (#continuations+1)
+    prefix_id[prefix]=slot
+    local row=continuations[slot] or {}
+    row[tail]=math.max(row[tail] or 0,f)
+    continuations[slot]=row
+  end
+end
+local function load()
+  if M.ready then return end
+  lines(mobile and 'txt' or 'lex',function(l)
+    if l:sub(1,1)=='!' then
+      local pair,weight=l:match('^!B (%S+) (%d+)$')
+      if pair then bigram[pair]=tonumber(weight)/100
+      elseif l:sub(1,3)=='!V ' then verbs[l:sub(4)]=true end
+      return
+    end
+    local path,kind=l:match('^([a-z]+) ([RD]) ')
+    if not path then return end
+    local n=#path/2;local group=index[kind]
+    group[n]=group[n] or {};local bucket=group[n];bucket[#bucket+1]=l
+    if n==1 then
+      local tone=l:match('^%a+ R %a+ (%d) ')
+      if tone then
+        local f,w=l:match(' (%d+) (%S+)$')
+        local key=w..path;local old=readings[key] or ''
+        if not old:find(tone,1,true) then readings[key]=tonumber(f)>1 and tone..old or old..tone end
+        local initial=path:sub(1,1)
+        syllables[path],syllables[initial]=true,true
+        syllables[path..tone],syllables[initial..tone]=true,true
+      end
+    end
+    if mobile and kind=='R' and n>1 then
+      local d,t,w=l:match(' R (%l+) (%d+) %d+ (%S+)$')
+      if d then word_tones[w..d]=t end
+    end
+    if kind=='R' and n>=4 and n<=6 then
+      local f,w=l:match(' (%d+) (%S+)$')
+      if f then index_pair(w,n,tonumber(f)) end
+    end
+  end)
+  assert(index.R[1],id..': core dictionary not found');lines('pins.txt',apply);lines('words.txt',apply)
+  for i=97,122 do lines('count-'..string.char(i)..'.txt',apply) end
+  rebuild_extra()
+  M.ready=true
+end
+local tr={['6']='1',['7']='2',['8']='3',['9']='4',['0']='5'}
+local function lower(bucket,key)
+  local lo,hi=1,#bucket+1
+  while lo<hi do
+    local m=math.floor((lo+hi)/2)
+    if bucket[m]<key then lo=m+1 else hi=m end
+  end
+  return lo
+end
+local function better(a,b)
+  if a.score~=b.score then return a.score>b.score end
+  if a.w~=b.w then return a.w<b.w end
+  return a.d..a.t<b.d..b.t
+end
+-- A prefix only matches words of the requested length. In particular, the
+-- third key is tried BOTH as a third initial and as the first of two finals.
+local function matches(kind,n,key,tone,visit)
+  if #tone>n then return end
+  local function scan(l)
+    local _,k,d,t,f,w=l:match('^(%a+) (%a) (%a+) (%d+) (%d+) (%S+)$')
+    if k~=kind or #t~=n or t:sub(1,#tone)~=tone then return end
+    local h=used[d..t..w] or 0
+    local score=math.log(tonumber(f)+1)+(h>0 and math.min(12,3.5+3*math.log(1+h)) or 0)
+    visit({w=w,d=d,t=t,score=score,direct=kind=='D',freq=tonumber(f),learned=h>0})
+  end
+  local bucket=index[kind][n]
+  if bucket then
+    for i=lower(bucket,key),#bucket do
+      local l=bucket[i];if l:sub(1,#key)~=key then break end
+      scan(l)
+    end
+  end
+  for l in pairs(extra) do if l:sub(1,#key)==key then scan(l) end end
+end
+
+-- Keep a small set of readings per substring, not a Cartesian product of
+-- all the homophones. Slice initials, finals and tones at the same positions.
+local function fragments(s,r,tone,width,plain,accept,offset)
+  local key=(plain and 'N:' or 'R:')..s..':'..r..':'..tone..':'..width
+  if not accept and parts[key] then return parts[key] end
+  local best={}
+  matches('R',#s,s..r,tone,function(x)
+    if accept and not accept(x,offset) then return end
+    if not plain and x.w==(pins[s] or defaults[s]) then x.score=x.score+4 end
+    if #best<width or better(x,best[width]) then
+      best[#best+1]=x;table.sort(best,better);best[width+1]=nil
+    end
+  end)
+  if not accept then parts[key]=best end;return best
+end
+-- Cross a fragment boundary with a bounded log transition bonus. A verb
+-- with a potential complement is a productive pattern, not a phrase list.
+local function transition(a,b)
+  if a=='' then return 0 end
+  local left,right=a:sub(-3),b:sub(1,3)
+  local bonus=math.min(2.4,0.55*(bigram[left..right] or 0))
+  if (left=='不' or left=='得') and verbs[a:sub(-6,-4)]
+    and ('出入上下到完开清懂住见过动起好来去透了着成'):find(right,1,true) then
+    bonus=bonus+3.5
+  end
+  if verbs[left] and (right=='不' or right=='得') and #b>=6 then bonus=bonus+2 end
+  return bonus
+end
+local function combine(s,r,tone,offer,plain,accept)
+  local complete=#s==#r
+  local width=complete and (#tone>0 and 24 or 16) or (#r>0 and 8 or 4)
+  if #s==2 then width=4 end
+  if #s>6 then width=math.min(width,8) end
+  local dp={[0]={{w='',d='',t='',score=0}}}
+  for j=1,#s do
+    local pool={}
+    for i=1,j do
+      if (i>1 or j<#s) and #dp[i-1]>0 then
+        local tail=fragments(s:sub(i,j),r:sub(i,j),tone:sub(i,j),math.min(width,10),plain,accept,i)
+        for _,b in ipairs(tail) do
+          for _,a in ipairs(dp[i-1]) do
+            local w=a.w..b.w;local score=a.score+b.score-17+(#s>=3 and transition(a.w,b.w) or 0)
+            if not pool[w] or pool[w].score<score then
+              pool[w]={w=w,d=a.d..b.d,t=a.t..b.t,score=score,combined=true}
+            end
+          end
+        end
+      end
+    end
+    local top={};for _,x in pairs(pool) do top[#top+1]=x end
+    table.sort(top,better);for k=#top,width+1,-1 do top[k]=nil end
+    if #top==0 then return end
+    dp[j]=top
+  end
+  for _,x in ipairs(dp[#s]) do offer(x) end
+end
+
+-- Number of letters, excluding any tone keys.
+local preferred={1,2,3,2,3,3}
+-- Count syllables, not keys. Keep these words available as internal fragments.
+local function candidate_length(n) return n~=5 and n~=6 end
+local cached=0
+local function lookup(input,normal,locked)
+  local ckey=locked and (locked..':'..input) or (normal and ('N:'..input) or input)
+  if cache[ckey] then return cache[ckey] end
+  local code,digits=input:match('^([a-z]+)([67890]*)$')
+  local out={list={},valid=false}
+  if not code or #code>32 then return out end
+  if cached>=64 then cache={};parts={};cached=0 end
+  local tone=digits:gsub('.',tr);local len=#code;local byword={}
+  if normal then
+    local s,r=split_direct(code)
+    local n=#s
+    if #digits>n or (#digits>0 and #r<n) then
+      cache[ckey]=out;cached=cached+1;return out
+    end
+    local function plain_first(a,b)
+      if a.direct and not b.direct then return true end
+      if b.direct and not a.direct then return false end
+      return better(a,b)
+    end
+    local function plain_offer(x)
+      local count=#x.t
+      x.full=#r==n
+      if count==1 then x.score=x.score+2 end
+      if count>1 then x.score=x.score+1 end
+      local prev=byword[x.w]
+      if not prev or plain_first(x,prev) then byword[x.w]=x end
+    end
+    -- Every reading has an R row. Fix the syllable count and all supplied
+    -- finals so only completions of the typed double-pinyin code match.
+    matches('R',n,s..r,tone,function(x)
+      x.direct=true;plain_offer(x)
+    end)
+    if n>1 then combine(s,r,tone,plain_offer,true) end
+    for _,v in pairs(byword) do out.list[#out.list+1]=v end
+    table.sort(out.list,plain_first)
+    out.valid=#out.list>0
+    cache[ckey]=out;cached=cached+1
+    return out
+  end
+  local pin=pins[input] or defaults[input]
+  -- Beyond the short-code table a complete reading still takes precedence
+  -- over an unrelated longer prefix, including user-created words.
+  local target=preferred[len] or (len%2==0 and candidate_length(len/2) and len/2)
+  -- Rank by input path before frequency, including when deduplicating.
+  local function tier(x)
+    if x.direct then return 5 end
+    if x.combined then return x.full and 2 or 4 end
+    if not target or #x.t==target then return 1 end
+    return 3
+  end
+  local function precedes(a,b)
+    if a.tier~=b.tier then return a.tier<b.tier end
+    return better(a,b)
+  end
+  local full=false
+  local function offer(x)
+    local n=#x.t
+    x.full=len==2*n; x.pinned=x.w==pin
+    if x.full and not x.direct then full=true end
+    x.tier=tier(x)
+    if n==1 then x.score=x.score+2 end
+    if n>=3 and not x.direct then x.score=x.score+2.5 end
+    if x.full and n>1 then x.score=x.score+1 end
+    if x.pinned then x.score=x.score+100 end
+    local prev=byword[x.w]
+    if not prev or precedes(x,prev) then byword[x.w]=x end
+  end
+  -- The first tone locks the shortest reading, independent of menu focus.
+  -- An odd letter count leaves just the last final unspecified.
+  local min_n=locked or math.ceil(len/2)
+  local max_n=locked or (#tone>0 and min_n or math.min(16,len))
+  if #tone<=max_n then
+    for n=min_n,max_n do
+      if locked or candidate_length(n) then
+        matches('R',n,code,tone,offer)
+        if not locked and len==2*n and n>1 then matches('D',n,code,tone,offer) end
+      end
+    end
+    -- Don't invent a longer phrase for every full reading. Keep real longer
+    -- entries, and prefer composing at the shortest compatible length.
+    for n=math.max(2,min_n),max_n do
+      if full and n>min_n then break end
+      if (locked or candidate_length(n)) and (not full or len>2) then
+        combine(code:sub(1,n),code:sub(n+1),tone,offer)
+      end
+    end
+  end
+  for _,v in pairs(byword) do
+    if v.w==pins[input] then v.tier=0 end
+    out.list[#out.list+1]=v
+  end
+  table.sort(out.list,precedes)
+  -- Keep alternatives on page one without displacing the preferred first
+  -- candidate. Zero-initial syllables (an, ou, er) often need several slots.
+  local first=out.list[1]
+  if first and target then
+    local slots=(len==2 and code:match('^[aoeu]')) and 3 or (len==3 and 2 or 1)
+    local count=0
+    for i=2,#out.list do
+      local x=out.list[i]
+      if not x.direct and #x.t~=#first.t and (not x.combined or not full) then
+        count=count+1
+        local pos=5-slots+count
+        if i>pos then table.insert(out.list,pos,table.remove(out.list,i)) end
+        if count==slots then break end
+      end
+    end
+  end
+  out.valid=#out.list>0;cache[ckey]=out;cached=cached+1
+  return out
+end
+-- Only ask Rime for complete spans of a specific syllable count. Never
+-- feed the raw 回首 string into a conventional double-pinyin translator.
+local finals={iu='q',ua='w',ia='k',uan='t',van='t',ue='l',ve='b',uai='g',ing='g',
+  uo='o',un='z',vn='z',iong='h',ong='h',uang='x',iang='x',en='k',eng='f',ang='y',ian='n',
+  an='j',ao='d',ai='l',ei='m',ie='r',iao='p',ui='v',ou='s',['in']='c',v='v'}
+local initials={zh='v',ch='i',sh='e'}
+local zero={a='aa',ai='ai',an='an',ang='ay',ao='ao',e='ue',ei='ui',en='en',eng='uf',er='er',o='oo',ou='ou'}
+local function encode_syllable(py)
+  if zero[py] then return zero[py] end
+  local a=initials[py:sub(1,2)] or py:sub(1,1)
+  local b=py:sub(initials[py:sub(1,2)] and 3 or 2)
+  if b=='ve' or b=='ue' then b=a:match('[nl]') and 've' or 'ue' end
+  return a..(finals[b] or b)
+end
+-- Accept plain, numbered and diacritic pinyin comments, including
+-- Wanxiang's optional semicolon-separated shape suffixes.
+local accents={}
+for _,pair in ipairs({'aāáǎà','eēéěè','iīíǐì','oōóǒò','uūúǔù','vǖǘǚǜü'}) do
+  local i=0
+  for _,cp in utf8.codes(pair:sub(2)) do
+    i=i+1;accents[utf8.char(cp)]={pair:sub(1,1),i<=4 and tostring(i) or nil}
+  end
+end
+local function pronunciation(comment)
+  local py,tones={},{}
+  for token in comment:gmatch("[^%s']+") do
+    local tone
+    local str=token:match('^[^;]*'):lower():gsub(utf8.charpattern,function(ch)
+      local a=accents[ch]
+      if a then tone=a[2] or tone;return a[1] end
+      if ch:match('[1-5]') then tone=ch end
+      return ch:match('[a-z]') or ''
+    end)
+    if str~='' then py[#py+1]=str;tones[#py]=tone end
+  end
+  return py,tones
+end
+local function native_row(c,keys,filter,rank)
+  local word=c.text
+  if utf8.len(word)~=#keys then return end
+  local py,native_tones=pronunciation(c.comment)
+  local i,d,t=0,'',''
+  for _,cp in utf8.codes(word) do
+    i=i+1;local k=keys[i];local ch=utf8.char(cp)
+    local full=#k==2 and k or (#py==#keys and encode_syllable(py[i]) or k)
+    if #full~=2 or not full:match('^%l%l$') then return end
+    if #k==2 and full:match('^[jqxy]u$') and k:sub(2)=='v' then full=k end
+    if full:sub(1,#k)~=k then return end
+    local tones=(#py==#keys and native_tones[i]) or readings[ch..full] or ''
+    local ask=filter:sub(i,i)
+    if ask~='' and not tones:find(ask,1,true) then return end
+    d=d..full;t=t..(ask~='' and ask or tones:sub(1,1)~='' and tones:sub(1,1) or '?')
+  end
+  -- Prefer the word's actual pronunciation over independent heteronyms.
+  if not next(native_tones) then t=word_tones[word..d] or t end
+  if t:sub(1,#filter)~=filter then return end
+  return {w=word,d=d,t=t,host=true,combined=c.type=='sentence',rank=rank,full=#table.concat(keys)==2*#keys}
+end
+local function query(component,raw,seg,limit,accept)
+  if not component then return end
+  local span=Segment(0,#raw);span.tags=seg.tags
+  local ok,result=pcall(function() return component:query(raw,span) end)
+  if not ok or not result then return end
+  local i=0
+  for c in result:iter() do
+    i=i+1
+    if c._end==#raw and accept(c,i) then break end
+    if i>=limit then break end
+  end
+end
+local function extend(env,seg,input,normal,locked,base)
+  local code,digits=input:match('^([a-z]+)([67890]*)$')
+  if not env.tr or not code or #code>32 or env.engine.context:get_option(id..'_local') then return base end
+  local len=#code;local filter=digits:gsub('.',tr)
+  local main=locked or (normal and math.ceil(len/2)) or preferred[len] or math.ceil(len/2)
+  local seen,all,phrases={},{},{}
+  if not locked and digits=='' then
+    query(env.ph,input,seg,8,function(c)
+      if not seen[c.text] then
+        seen[c.text]=true;phrases[#phrases+1]={w=c.text,custom=true,d=code,t='',full=false}
+      end
+    end)
+  end
+  local tried={}
+  local function lookup_n(n)
+    if not n or tried[n] or n>16 or n<1 or len<n or len>2*n or #filter>n then return end
+    if not normal and not locked and not candidate_length(n) then return end
+    if normal and #filter>0 and len~=2*n then return end
+    tried[n]=true
+    local keys={}
+    for j=1,n do
+      local k=normal and code:sub(j*2-1,j*2) or code:sub(j,j)..code:sub(j+n,j+n)
+      if #k==2 and not syllables[k] then return end
+      keys[j]=k
+    end
+    local raw=table.concat(keys,"'")
+    query(env.tr,raw,seg,48,function(c,rank)
+      if not seen[c.text] then
+        local x=native_row(c,keys,filter,rank)
+        if x then
+          x.direct=normal
+          if not normal then x.tier=n==main and 1 or 3 end
+          seen[x.w]=true;all[#all+1]=x
+        end
+      end
+      return #all>=48
+    end)
+  end
+  if normal or locked then lookup_n(main)
+  elseif digits~='' then lookup_n(math.ceil(len/2))
+  else lookup_n(main);lookup_n(math.ceil(len/2));if len<=4 then lookup_n(len) end end
+  if #all==0 and #phrases==0 then return base end
+  local list,added={},{}
+  local function put(x)
+    if not added[x.w] then list[#list+1]=x;added[x.w]=true end
+  end
+  -- Preserve explicit pins and the familiar short-code head; native words
+  -- and sentence results precede speculative local combinations.
+  local head=base.list[1];local fixed=head and (head.pinned or head.learned)
+  if fixed then put(head) end
+  for _,x in ipairs(all) do if x.w==pins[input] then x.pinned=true;put(x) end end
+  for _,x in ipairs(phrases) do put(x) end
+  local start=1
+  for i=1,math.min(2,#base.list) do
+    local x=base.list[i]
+    if x.combined or (x.direct and not normal) or (#x.t~=main and digits=='') then break end
+    put(x);start=i+1
+  end
+  for _,x in ipairs(all) do if #x.t==main or digits~='' then put(x) end end
+  for i=start,math.min(5,#base.list) do put(base.list[i]) end
+  for _,x in ipairs(all) do put(x) end
+  for i=math.max(start,6),#base.list do put(base.list[i]) end
+  return {valid=#list>0,list=list}
+end
+
+local function candidate_comment(x)
+  if x.custom then return '短语' end
+  if x.host then return (x.pinned and '★ ' or '')..'宿主 '..x.d..' '..x.t end
+  return (x.pinned and '★ ' or '')..(x.combined and '组 ' or '')..x.d..' '..x.t
+end
+local context_key=id..'_context'
+local previous_key=id..'_pair'
+local function can_learn(ctx)
+  return not ctx:get_option(id..'_private') and not ctx:get_option('_cyime_incognito') and not ctx:get_option('private_mode') and not ctx:get_option('_no_learning')
+end
+local function enabled(ctx)
+  return ctx:get_option(context_key) and not ctx:get_option('ascii_mode') and can_learn(ctx)
+end
+local function forget(ctx)
+  if (ctx:get_property(previous_key) or '')~='' then ctx:set_property(previous_key,'') end
+end
+-- Only permute the visible head. Never mutate the shared lookup cache, move
+-- a fixed item or let a direct fallback/combination jump a reading tier.
+local function ranked_head(ctx,list)
+  local first=list[1]
+  if not first or not first.full or first.pinned or first.combined
+    or #first.t<2 or #first.t>3 or not enabled(ctx) then return end
+  local stamp,slot=(ctx:get_property(previous_key) or ''):match('^(%d+):(%d+)$')
+  if not stamp then return end
+  local age=os.time()-tonumber(stamp)
+  if age<0 or age>15 then return end
+  local row=continuations[tonumber(slot)]
+  if not row then return end
+  local function eligible(x)
+    return x.full and not x.pinned and not x.combined and x.tier==first.tier
+      and x.direct==first.direct and #x.t==#first.t
+  end
+  local best,weight=1,row[first.w] or 0
+  for i=2,math.min(5,#list) do
+    local x=list[i]
+    if eligible(x) and (row[x.w] or 0)>weight then
+      best,weight=i,row[x.w]
+    end
+  end
+  if best==1 then return end
+  local head={[1]=list[best]};local carry=first
+  for i=2,best do
+    local x=list[i]
+    if eligible(x) then
+      head[i],carry=carry,x
+    end
+  end
+  return head
+end
+local function learn(ctx,env,x)
+  local slot=prefix_id[x.w]
+  if slot and enabled(ctx) then ctx:set_property(previous_key,os.time()..':'..slot) end
+  if x.combined then save('W '..x.d..' '..x.t..' '..x.w) end
+  save('L '..x.d..' '..x.t..' '..x.w)
+  env.recent={env.recent[2] or false,x}
+end
+-- Weasel shares this Lua module across sessions. Keep only live processors
+-- registered; the mode survives even when the last window closes.
+local sessions=setmetatable({}, {__mode='k'})
+local shared_normal=false
+local function update_mode(ctx)
+  local normal=ctx:get_option(mode_key)
+  -- Mirrored option notifications still reset local editing state, but must
+  -- not rebroadcast the change to all sessions.
+  if shared_normal~=normal then
+    shared_normal=normal
+    for other in pairs(sessions) do
+      local target=other.engine.context
+      if target:get_option(mode_key)~=normal then target:set_option(mode_key,normal) end
+    end
+  end
+  if ctx.input~='' then ctx:refresh_non_confirmed_composition() end
+end
+-- A context owns its edit journal. Only the initial spelling is kept in
+-- ctx.input; never encode cursor movements or partial choices as fake keys.
+local journal=id..'_journal'
+local actions={
+  lock='! Tab',segment='@ Shift+Tab',extend='+',prev='( [',next=') ]',first='{',last='}',
+  tone1="'",tone2=';',tone3='/',tone4='.',tone5=',',
+  width1='6',width2='7',width3='8',shrink='9',grow='0',
+  mode='Ctrl+\\',join='Ctrl+j',pin='Ctrl+;',pagePrev='- PageUp',pageNext='= PageDown',
+  pick1='1',pick2='2',pick3='3',pick4='4',pick5='5',confirm='Space',raw='Enter ~',
+  undo='BackSpace',cancel='Escape',up='Up',down='Down'
+}
+local keys,aux,second_aux={},{},false
+local named={[32]='Space',[65289]='Tab',[65056]='Shift+Tab',[65288]='BackSpace',[65293]='Enter',
+ [65307]='Escape',[65362]='Up',[65364]='Down',[65365]='PageUp',[65366]='PageDown'}
+for n=1,12 do named[65469+n]='F'..n end
+local special={};for _,s in pairs(named) do special[s]=true end
+local function half(k)
+  if k>=0xff01 and k<=0xff5e then return string.char(k-0xfee0) end
+  if k==0x3002 then return '.' end
+end
+local function normalize(s)
+  return (s:gsub(utf8.charpattern,function(ch) return half(utf8.codepoint(ch)) or ch end))
+end
+local function allowed(k)
+  local key=k:gsub('^Ctrl%+',''):gsub('^Alt%+',''):gsub('^Shift%+','')
+  return special[key] or key:match('^%p$') or key:match('^%d$') or
+    (key:match('^%l$') and (k:match('^Ctrl%+') or k:match('^Alt%+')))
+end
+local fuzzy,correction={},{}
+-- Read only complete managed sections. Never execute YAML, mutate the host,
+-- or infer enabled correction from an unrelated customization.
+local spell_rules={
+  {'z_zh','^zh/z/'},{'c_ch','^ch/c/'},{'s_sh','^sh/s/'},
+  {'n_l','^n/l/'},{'f_h','^f/h/'},{'r_l','^r/l/'},
+  {'an_ang','(^|[^iu])ang$/$1an/'},{'en_eng','eng$/en/'},{'in_ing','ing$/in/'},
+  {'ian_iang','iang$/ian/'},{'uan_uang','uang$/uan/'}
+}
+local function managed(schema)
+  local file=io.open(rime_api.get_user_data_dir()..'/'..schema..'.custom.yaml','r')
+  if not file then return end
+  local block,complete
+  for line in file:lines() do
+    line=line:gsub('^\239\187\191',''):match('^%s*(.-)%s*$')
+    if line=='# BEGIN CYIME SPELLING' then block={}
+    elseif block and line=='# END CYIME SPELLING' then complete=block;break
+    elseif block and #block<4096 and line:sub(1,1)~='#' then block[#block+1]=line end
+  end
+  file:close()
+  if not complete then return end
+  local groups,off={},{}
+  local correction_on
+  for _,line in ipairs(complete) do
+    if line:match('^%-') then
+      for _,rule in ipairs(spell_rules) do
+        if line:find('fuzz/'..rule[2],1,true) or line:find('derive/'..rule[2],1,true) then groups[rule[1]]=true end
+      end
+    else
+      local key,value=line:gsub('["\']',''):match('^(%S-):%s*(.-)%s*$')
+      if key=='translator/enable_correction' then correction_on=value=='true'
+      elseif key=='translator/cyime_transposition_correction' and value=='false' or key=='cyime_edit_schema' and value=='' then off.transpose=true
+      elseif key=='translator/cyime_extra_letter_correction' and value=='false' then off.extra=true
+      elseif key=='translator/cyime_doubled_letter_correction' and value=='false' or key=='cyime_omission_schema' and value=='' then off.missing=true end
+    end
+  end
+  return {groups=groups,off=off,correction=correction_on}
+end
+local backspace_undo=false
+local function configure()
+  backspace_undo=false
+  local custom,table_aux,second={},{},false
+  fuzzy,correction={},{}
+  local follow,manual=true,{}
+  local function change_rules(a,values)
+    local group={}
+    for key in values:gmatch('%S+') do group[key]=true end
+    if a=='fuzzy' then fuzzy=group else correction=group end
+  end
+  lines('settings.txt',function(line)
+    line=line:gsub('^\239\187\191','')
+    local a,b,c=line:match('^%s*(%S+)%s+(%S+)%s*(.-)%s*$')
+    if a=='cy_follow' then follow=b~='0'
+    elseif a=='fuzzy' or a=='correction' then manual[a]=true;change_rules(a,b..' '..c)
+    elseif a=='key' and actions[b] then custom[b]=normalize(c)
+    elseif a=='backspace_undo' then backspace_undo=b=='1'
+    elseif a=='second_aux' then second=b=='1'
+    elseif a=='aux' and utf8.len(b)==1 and c:match('^[a-zA-Z]+$') then
+      table_aux[b]=table_aux[b] or {};table_aux[b][c:lower()]=true
+    end
+  end)
+  if mobile and follow then
+    local dp,ice=managed('double_pinyin_flypy'),managed('rime_ice')
+    if not manual.fuzzy then
+      if dp and next(dp.groups) then fuzzy=dp.groups elseif ice then fuzzy=ice.groups end
+    end
+    if not manual.correction then
+      local enabled=dp and dp.correction
+      if enabled==nil and ice then enabled=ice.correction end
+      if enabled then
+        correction.neighbor=true
+        for _,kind in ipairs({'transpose','missing','extra'}) do
+          if not ((ice and ice.off[kind]) or (dp and dp.off[kind])) then correction[kind]=true end
+        end
+      end
+    end
+    lines('host.txt',function(line)
+      local a,v=line:match('^%s*(%S+)%s*(.*)$')
+      if (a=='fuzzy' or a=='correction') and not manual[a] then change_rules(a,v) end
+    end)
+  end
+  -- Migrate the old default without disabling unrelated custom bindings.
+  if not custom.raw then
+    if custom.confirm=='Space Enter' then custom.confirm='Space' end
+    local assigned={}
+    for _,list in pairs(custom) do for key in list:gmatch('%S+') do assigned[key]=true end end
+    custom.raw=(assigned.Enter and '' or 'Enter ')..(assigned['~'] and '' or '~')
+  end
+  local function bind(overrides)
+    local out={}
+    for action,defaults in pairs(actions) do
+      for k in (overrides[action] or defaults):gmatch('%S+') do
+        if out[k] or not allowed(k) then return end
+        if action:match('^tone') and k:match('^[67890]$') then return end
+        out[k]=action
+      end
+    end
+    return out
+  end
+  keys=bind(custom) or bind({});aux,second_aux=table_aux,second
+end
+local shifted={}
+for i=1,21 do shifted[("`1234567890-=[]\\;',./"):sub(i,i)]=('~!@#$%^&*()_+{}|:"<>?'):sub(i,i) end
+local function symbol(key)
+  local k=key.keycode;local s=named[k]
+  -- Bare X11 keysyms overlap fullwidth ASCII. Keep Compose (FF20),
+  -- Hangul candidate keys (FF3B/FF3D), arrows and editing keys native.
+  -- Explicit Unicode keysyms and configuration text are unambiguous.
+  if k>=0x1000000 then s=half(k-0x1000000)
+  elseif k>=33 and k<=126 then s=string.char(k)
+  elseif k==0x3002 or (k>=0xff01 and k<=0xff07) or k==0xff0c or k==0xff0e or k==0xff0f
+    or k==0xff1a or (k>=0xff1c and k<=0xff1f) or (k>=0xff5b and k<=0xff5e) then s=half(k) end
+  if not s then return end
+  local modifier=(key:ctrl() and 'Ctrl+' or '')..(key:alt() and 'Alt+' or '')
+  local shift=key:shift()
+  if s=='Shift+Tab' then shift=true;s='Tab' end
+  if #s==1 then
+    if s:match('^%a$') then
+      if modifier=='' then return shift and s:upper() or s end
+      s=s:lower()
+    else
+      if shift then s=shifted[s] or s end
+      shift=false
+    end
+  end
+  return modifier..(shift and 'Shift+' or '')..s
+end
+-- Preserve the spelling that generated each canonical tone suffix. This
+-- is display-independent and belongs to this context, not the Lua module.
+local raw_tones=id..'_literal_tones'
+local function literal(ctx,s)
+  -- After a tone the user may keep typing without locking. Preserve the
+  -- original tone punctuation even when the digits are no longer a suffix.
+  local typed=ctx:get_property(raw_tones) or ''
+  local i=0
+  return (s:gsub('[67890]',function(digit)
+    i=i+1
+    local actual=typed:sub(i,i)
+    local n=tonumber(tr[digit])
+    return actual~='' and actual or ("';/.,"):sub(n,n)
+  end))
+end
+local function reset(ctx) if (ctx:get_property(journal) or '')~='' then ctx:set_property(journal,'') end end
+local function base_edit(s,normal,locked)
+  local raw,digits=s:match('^(%l+)([67890]*)$')
+  if not raw then return end
+  local n=locked and #raw or math.ceil(#raw/2)
+  if n>16 or #digits>n then return end
+  local p={s=s,i=1,initial='',r={},t={},a={},w='',d='',tones='',normal=normal and not locked}
+  for j=1,n do
+    local pos=p.normal and j*2-1 or j
+    p.initial=p.initial..raw:sub(pos,pos)
+    local r=p.normal and raw:sub(pos+1,pos+1) or raw:sub(n+j,n+j)
+    p.r[j],p.t[j],p.a[j]=r,tr[digits:sub(j,j)] or '',''
+  end
+  return p
+end
+-- One origin per typed byte lets edits remove a tone or an auxiliary
+-- out of order, without rebuilding the spelling from the displayed slots.
+local function origins(p)
+  local map={};local n=#p.initial;local len=#p.s:match('^%l+')
+  for i=1,n do
+    map[p.normal and i*2-1 or i]='i'..i
+    if p.r[i]~='' then map[p.normal and i*2 or n+i]='r'..i end
+    if p.t[i]~='' then map[len+i]='t'..i end
+  end
+  return map
+end
+local function replay(s,normal,history,original)
+  if not history or history=='' then return end
+  local saved,kind,events=history:match('^(%l+[67890]*):([LBP]):(.*)$')
+  if saved~=s then return end
+  local p=base_edit(s,normal,kind~='P');if not p then return end
+  p.kind,p.history,p.raw=kind,history,original or s
+  p.map=origins(p)
+  if kind=='B' then p.raw=s:sub(1,-2)..s:sub(-1):upper() end
+  p.pending=kind=='B' and s or nil
+  for e in events:gmatch('[^|]+') do
+    local v=e:sub(2);local a=e:sub(1,1)
+    if a=='D' then
+      local field,idx=v:match('^([art])(%d+)$');local i=tonumber(idx)
+      if not i or not p[field][i] then return end
+      for j=#p.map,1,-1 do
+        if p.map[j]==v then
+          p.raw=p.raw:sub(1,j-1)..p.raw:sub(j+1)
+          table.remove(p.map,j);break
+        end
+      end
+      p[field][i]=p[field][i]:sub(1,-2);p.i=i
+    elseif a=='B' then p.raw=p.raw..v:upper()
+    elseif a=='I' then p.raw=p.raw..v;v=v:lower()
+    elseif a=='X' then p.raw=p.raw..v
+    elseif a=='a' or a=='r' or a=='t' then
+      p.map[#p.map+1]=a..v:match('^(%d+):')
+      local token=v:match(':(.+)$')
+      local actual=token:match('~(%d+)$')
+      if actual then v=v:gsub('~%d+$','');p.raw=p.raw..string.char(tonumber(actual))
+      else p.raw=p.raw..(a=='t' and ("';/.,"):sub(tonumber(token),tonumber(token)) or token) end
+    end
+    if p.pending then
+      if a=='r' or a=='X' then p.pending=p.pending..v:sub(-1)
+      elseif a=='B' then
+        local letters=p.pending..v
+        local typed=p.raw
+        p=base_edit(letters,false,true);p.raw=typed;p.map=origins(p)
+        p.kind,p.history,p.s,p.pending=kind,history,s,letters
+      else p.pending=nil end
+    end
+    if a=='R' then p.raw=v:gsub('%d%d%d',function(n) return string.char(tonumber(n)) end)
+    elseif a=='O' then p.map={};for tag in v:gmatch('[iratx]%d+') do p.map[#p.map+1]=tag end
+    elseif a=='X' then p.map[#p.map+1]='x0'
+    elseif a=='E' then p.extending=not p.extending;p.append_start=#p.initial+1
+    elseif a=='I' then
+      p.initial=p.initial..v;p.map[#p.map+1]='i'..#p.initial
+      local j=#p.initial;p.r[j],p.t[j],p.a[j]='','','';p.i=p.append_start
+    elseif a=='S' then p.segment=not p.segment;p.width=nil;p.i=#p.tones+1
+    elseif a=='M' then p.i=tonumber(v)
+    elseif a=='W' then p.width=tonumber(v)
+    elseif a=='C' then
+      local d,t,w=v:match('^(%l+) ([1-5?]+) (.+)$')
+      if not d then return end
+      p.w,p.d,p.tones=p.w..w,p.d..d,p.tones..t
+      p.i=#p.tones+1;p.width=nil;p.extending=false
+    elseif a=='r' or a=='t' or a=='a' then
+      local i,b=v:match('^(%d+):(.+)$');p.i=tonumber(i)
+      p[a][p.i]=b
+    end
+  end
+  return p
+end
+local function current(ctx)
+  local s=ctx.input
+  return replay(s,ctx:get_option(mode_key),ctx:get_property(journal),s:find('%d') and literal(ctx,s) or nil)
+end
+local function show(ctx,h)
+  ctx:set_property(journal,h or '');ctx:refresh_non_confirmed_composition()
+end
+local function apply_event(ctx,p,event)
+  if #p.history<8192 then show(ctx,p.history..'|'..event) end
+end
+local function span_display(p,width)
+  local out={};local begin=#p.tones+1
+  for j=begin,#p.initial do
+    local part=p.initial:sub(j,j)..p.r[j]..p.t[j]..p.a[j]:upper()
+    if j==p.i then part='〔'..part..'〕' end
+    if p.segment and j==begin then part='〈'..part end
+    if p.segment and j==begin+width-1 then part=part..'〉' end
+    out[#out+1]=part
+  end
+  return p.w..table.concat(out,' ')..(p.extending and ' 追加声母' or '')..(p.segment and (' 分段 '..begin..'–'..(begin+width-1)) or (' 锁'..#p.initial..'字'))
+end
+-- Match each sparse slot before pruning the beam, not just the first page.
+local function constrained(p,width,env,seg)
+  local first=#p.tones+1;local s=p.initial:sub(first,first+width-1)
+  local raw,finals,tones={},'',''
+  for j=1,width do
+    local i=first+j-1;raw[j]=s:sub(j,j)..p.r[i]
+    if #finals==j-1 then finals=finals..p.r[i] end
+    if #tones==j-1 then tones=tones..p.t[i] end
+  end
+  local function accept(x,offset)
+    local i=first+(offset or 1)-1;local k=0
+    for _,cp in utf8.codes(x.w) do
+      k=k+1
+      if not p.r[i] or (p.r[i]~='' and p.r[i]~=x.d:sub(k*2,k*2)) or (p.t[i]~='' and p.t[i]~=x.t:sub(k,k)) then return false end
+      if p.a[i]~='' then
+        local yes=false
+        for code in pairs(aux[utf8.char(cp)] or {}) do
+          if code:sub(1,#p.a[i])==p.a[i] then yes=true;break end
+        end
+        if not yes then return false end
+      end
+      i=i+1
+    end
+    return true
+  end
+  local words,seen={},{}
+  local function offer(x)
+    if #x.t~=width or not accept(x) then return end
+    local key=x.w..(p.segment and (x.d..x.t) or '')
+    x.score=x.score or 0
+    if x.w==(pins[s..finals] or defaults[s..finals]) then x.score=x.score+100;x.pinned=true end
+    local prev=seen[key];if not prev or better(x,prev) then seen[key]=x end
+  end
+  matches('R',width,s..finals,tones,offer)
+  if first==1 and p.segment and #finals==width and can_learn(env.engine.context) then
+    for _,h in ipairs(split_hints[s..finals] or {}) do
+      offer({w=h.w,d=h.d,t=h.t,score=18+math.log(1+(used[h.parent] or 0))})
+    end
+  end
+  if first>1 and first+width-1==#p.initial and width>1 then
+    matches('R',#p.initial,p.initial,'',function(x)
+      if x.w:sub(1,#p.w)==p.w and x.d:sub(1,#p.d)==p.d and x.t:sub(1,#p.tones)==p.tones then
+        offer({w=x.w:sub(#p.w+1),d=x.d:sub(#p.d+1),t=x.t:sub(#p.tones+1),score=15+x.score})
+      end
+    end)
+  end
+  if env.tr and not env.engine.context:get_option(id..'_local') then
+    query(env.tr,table.concat(raw,"'"),seg,64,function(c,rank)
+      local x=native_row(c,raw,tones,rank)
+      if x then x.score=6-math.log(rank);offer(x) end
+    end)
+  end
+  if width>1 and (not p.segment or p.width or first>1) then combine(s,finals,tones,offer,p.normal,accept) end
+  for _,x in pairs(seen) do words[#words+1]=x end
+  table.sort(words,better);return words
+end
+local function empty(seg,display)
+  local c=Candidate(id..'_empty',seg.start,seg._end,'','无匹配 · 退格修改')
+  c.preedit=display;yield(c)
+end
+local function segments(p,seg,env,implicit)
+  local left=#p.initial-#p.tones
+  if left==0 then yield(Candidate(id..'_word',seg.start,seg._end,p.w,''));return end
+  local longest=p.width or (left-(p.tones=='' and 1 or 0))
+  local found=false
+  for n=longest,p.width or 1,-1 do
+    local list=constrained(p,n,env,seg)
+    if #list>0 then found=true end
+    local display=span_display(p,n)..' · '..p.s:sub(1,-2)
+    for _,x in ipairs(list) do
+      -- A native tap triggers select_notifier instead of the key processor.
+      local c=Candidate(id..'_part',seg.start,seg._end-1,x.w,x.d..' '..x.t)
+      c.preedit=display;yield(c)
+    end
+  end
+  if not found and not implicit then empty(seg,span_display(p,longest)) end
+end
+local function phase_display(input,normal,x)
+  local code,digits=input:match('^(%l+)(%d*)$');local n=#x.t
+  if x.custom then return '〔'..code..'〕 · 短语' end
+  if digits~='' then return code..'〔'..digits:gsub('.',tr)..'〕 · 补调' end
+  if normal or x.direct then return code:sub(1,2*n-2)..'〔'..code:sub(2*n-1)..'〕 · 双拼' end
+  if #code>n then return code:sub(1,n)..'〔'..code:sub(n+1)..'〕 · 补韵' end
+  return '〔'..code..'〕 · 声母'
+end
+-- A bounded fallback: a single dialect substitution OR a single typo.
+-- Do not recurse through lookup or run speculative sentence generation.
+local dialects={
+  {'z_zh','z',initials.zh}, {'c_ch','c',initials.ch}, {'s_sh','s',initials.sh},
+  {'n_l','n','l'}, {'f_h','f','h'}, {'r_l','r','l'},
+  {'an_ang',finals.an,finals.ang}, {'en_eng',finals.en,finals.eng},
+  {'in_ing',finals['in'],finals.ing}, {'ian_iang',finals.ian,finals.iang}, {'uan_uang',finals.uan,finals.uang}
+}
+local near={q='wa',w='qase',e='wsdr',r='edft',t='rfgy',y='tghu',u='yhji',i='ujko',o='iklp',p='ol',
+ a='qwsz',s='awedxz',d='serfcx',f='drtgvc',g='ftyhbv',h='gyujnb',j='huikmn',k='jiolm',l='kop',
+ z='asx',x='zsdc',c='xdfv',v='cfgb',b='vghn',n='bhjm',m='njk'}
+local function alternate(env,seg,input,normal,base)
+  if not next(fuzzy) and not next(correction) then return end
+  local raw,digits=input:match('^(%l+)([67890]*)$');if not raw or #raw<2 or #raw>16 then return end
+  local tone=digits:gsub('.',tr)
+  local seen,tried,pool={},{},{}
+  for _,x in ipairs(base) do seen[x.w]=true end
+  local scans,attempts,host_calls=0,0,0
+  local function search(s,r,why)
+    local n=#s;local key=s..r
+    if n==0 or n>16 or #tone>n or #r>n then return end
+    if tried[n..':'..key] or scans>=480 or attempts>=640 then return end
+    attempts=attempts+1;tried[n..':'..key]=true
+    local keys={}
+    for i=1,n do
+      local k=s:sub(i,i)..r:sub(i,i)
+      if not syllables[k] then return end
+      keys[i]=k
+    end
+    local function accept(x)
+      if seen[x.w] then return end
+      x.reason=why;x.score=(x.score or 0)+(x.w==defaults[s] and 12 or 0)+(#r==n and 5 or 0)
+      if not pool[x.w] or better(x,pool[x.w]) then pool[x.w]=x end
+    end
+    local bucket=index.R[n]
+    if bucket then
+      local i=lower(bucket,key)
+      for j=i,math.min(#bucket,i+11) do
+        local row=bucket[j];if row:sub(1,#key)~=key then break end
+        scans=scans+1
+        local d,t,f,w=row:match(' R (%l+) (%d+) (%d+) (%S+)$')
+        if d and t:sub(1,#tone)==tone then accept({w=w,d=d,t=t,score=math.log(tonumber(f)+1)}) end
+      end
+    end
+    if env.tr and host_calls<5 and #r==n and not env.engine.context:get_option(id..'_local') then
+      host_calls=host_calls+1
+      query(env.tr,table.concat(keys,"'"),seg,6,function(c,rank)
+        local x=native_row(c,keys,tone,rank)
+        if x and not x.combined then x.score=5-math.log(rank);accept(x) end
+      end)
+    end
+  end
+  local function typo(code)
+    if normal then local s,r=split_direct(code);search(s,r,'纠错')
+    else
+      local n=math.ceil(#code/2);search(code:sub(1,n),code:sub(n+1),'纠错')
+      if #code<=4 and #tone==0 then search(code,'','纠错') end
+    end
+  end
+  local function change(s,i,c) return s:sub(1,i-1)..c..s:sub(i+1) end
+  local function dialect(s,r)
+    for pos,rule in ipairs(dialects) do
+      if fuzzy[rule[1]] then
+        local src=pos<=6 and s or r
+        for i=1,#src do
+          local a,b=rule[2],rule[3];local first=s:sub(i,i)
+          local valid=true
+          if pos>6 then
+            if first=='a' then valid=pos==7;a='n'
+            elseif first=='o' or first=='u' or (first=='e' and src:sub(i,i)=='n') then
+              -- Zero-initial en / eng differ in BOTH keys; e is also sh.
+              if pos==8 then
+                local pair=first..src:sub(i,i)
+                local other=pair==zero.en and zero.eng or pair==zero.eng and zero.en
+                if other then search(change(s,i,other:sub(1,1)),change(r,i,other:sub(2)),'模糊') end
+              end
+              valid=false
+            elseif pos==9 then valid=not first:match('[gkhvie]')
+            elseif pos==10 then valid=first:match('[jqxln]')
+            elseif pos==11 then valid=first:match('[gkhvie]') end
+          end
+          local ch=src:sub(i,i);local dest=ch==a and b or ch==b and a
+          if valid and dest then
+            if pos<=6 then search(change(s,i,dest),r,'模糊') else search(s,change(r,i,dest),'模糊') end
+          end
+        end
+      end
+    end
+  end
+  if next(fuzzy) then
+    if normal then dialect(split_direct(raw)) else
+      local n=math.ceil(#raw/2);dialect(raw:sub(1,n),raw:sub(n+1))
+      if #raw<=4 then dialect(raw,'') end
+    end
+  end
+  if #raw>=3 then
+    if correction.transpose then
+      for i=1,#raw-1 do
+        if raw:sub(i,i)~=raw:sub(i+1,i+1) then typo(raw:sub(1,i-1)..raw:sub(i+1,i+1)..raw:sub(i,i)..raw:sub(i+2)) end
+      end
+    end
+    if correction.extra then for i=1,#raw do typo(change(raw,i,'')) end end
+    if correction.neighbor then
+      for i=1,#raw do for c in near[raw:sub(i,i)]:gmatch('.') do typo(change(raw,i,c)) end end
+    end
+    if correction.missing then
+      for i=1,#raw+1 do for c=97,122 do typo(raw:sub(1,i-1)..string.char(c)..raw:sub(i)) end end
+    end
+  end
+  local list={};for _,x in pairs(pool) do list[#list+1]=x end
+  table.sort(list,better)
+  for i=1,math.min(#list,20) do
+    local x=list[i];local c=Candidate(id..'_alt',seg.start,seg._end,x.w,x.reason..(x.host and ' · 宿主 ' or ' ')..x.d..' '..x.t)
+    c.preedit='〔'..raw..'〕'..tone..' · '..x.reason;yield(c)
+  end
+end
+function M.T.init(env)
+  load()
+  local cfg=env.engine.schema.config
+  local dict=cfg:get_string('translator/dictionary')
+  if dict and dict~='' then
+    local backend=cfg:get_string('mortis_host/component') or 'script_translator'
+    local ok,component=pcall(function()
+      if backend=='script_translator' then return Component.ScriptTranslator(env.engine,'translator',backend) end
+      if backend:match('^[a-zA-Z0-9_]+$') then return Component.Translator(env.engine,'translator',backend) end
+    end)
+    if ok then env.tr=component end
+    if env.tr then pcall(function() env.tr:set_memorize_callback(function() return true end) end) end
+  end
+  if cfg:get_string('custom_phrase/user_dict') then env.ph=Component.Translator(env.engine,'custom_phrase','table_translator@custom_phrase') end
+end
+function M.T.func(input,seg,env)
+  if not seg:has_tag('abc') or not input:match('^%l[%l67890]*$') then return end
+  local ctx=env.engine.context;local normal=ctx:get_option(mode_key)
+  local p=current(ctx)
+  if p then
+    if input~=p.s then return end
+    if p.segment then segments(p,seg,env);return end
+    local display=span_display(p,#p.initial)
+    local list=constrained(p,#p.initial,env,seg)
+    if #list==0 then empty(seg,display) end
+    for _,x in ipairs(list) do
+      local c=Candidate(id,seg.start,seg._end,x.w,candidate_comment(x));c.preedit=display;yield(c)
+    end
+    return
+  end
+  -- Lookup is bounded, composition is not. Keep one non-committing span
+  -- for long raw text or a new spelling following an unlocked tone.
+  if input:find('%d%l') or #input:match('^%l+')>32 then
+    empty(seg,literal(ctx,input));return
+  end
+  local v=extend(env,seg,input,normal,nil,lookup(input,normal))
+  local head=ranked_head(ctx,v.list)
+  for k,item in ipairs(v.list) do
+    local x=(head and head[k]) or item
+    local c=Candidate(x.custom and id..'_custom' or id,seg.start,seg._end,x.w,candidate_comment(x))
+    c.preedit=ctx.caret_pos==#ctx.input and phase_display(input,normal,x) or input:gsub('%d',tr);yield(c)
+  end
+  alternate(env,seg,input,normal,v.list)
+  local first=v.list[1]
+  if normal or (first and first.full and not first.direct) then
+    local start=base_edit(input,normal,false)
+    if start and #start.initial>1 then start.segment=true;segments(start,seg,env,true) end
+  end
+end
+local function choose(ctx,c,tap)
+  local s=ctx.input;local p=current(ctx);local h=p and p.history or (s..':P:|S')
+  local d,t=c.comment:match('^(%l+) ([1-5?]+)$')
+  if not d or #d~=2*#t or utf8.len(c.text)~=#t or c.text:find('|',1,true) then return end
+  h=h..'|C'..d..' '..t..' '..c.text
+  local value=replay(s,ctx:get_option(mode_key),h)
+  if not value or #value.tones>#value.initial then return end
+  if tap then ctx:clear();ctx:set_property(journal,h);ctx:push_input(s) else show(ctx,h) end
+  if #value.tones==#value.initial then ctx:commit() end
+end
+local function tapped(ctx)
+  if ctx.input=='' then return end
+  local segments=ctx.composition:toSegmentation()
+  if segments.size<2 then return end
+  local c=segments:get_at(0):get_selected_candidate()
+  if c and c.type==id..'_part' then choose(ctx,c,true) end
+end
+function M.P.init(env)
+  load();configure();env.recent={}
+  local ctx=env.engine.context
+  if not mobile then sessions[env]=true;ctx:set_option(mode_key,shared_normal) end
+  env.sel=ctx.select_notifier:connect(tapped)
+  env.edit=ctx.update_notifier:connect(function(c)
+    local h=c:get_property(journal) or ''
+    if c.input=='' then reset(c);c:set_property(raw_tones,'')
+    elseif h~='' and h:match('^([^:]+):')~=c.input then
+      -- Native Delete changed the backing spelling, unlike a caret move.
+      -- Do not resurrect obsolete slot edits if the same letters are retyped.
+      reset(c)
+    end
+  end)
+  env.options=ctx.option_update_notifier:connect(function(c,name)
+    if name==context_key or name==mode_key or name==id..'_private' or name==id..'_local'
+      or name=='ascii_mode' or name=='_cyime_incognito' or name=='private_mode' or name=='_no_learning' then
+      forget(c)
+      if name==mode_key or name=='ascii_mode' then reset(c) end
+      if name==mode_key and not mobile then update_mode(c) elseif c.input~='' then c:refresh_non_confirmed_composition() end
+      if not can_learn(c) then env.recent={} end
+    end
+  end)
+  env.conn=ctx.commit_notifier:connect(function(c)
+    forget(c)
+    if not can_learn(c) then env.recent={};return end
+    local text=c:get_commit_text();local p=current(c);local cand=c:get_selected_candidate()
+    if p and p.segment then
+      if p.w==text and #p.tones==#p.initial and not p.tones:find('?') then learn(c,env,{w=text,d=p.d,t=p.tones,combined=true}) else env.recent={} end
+    elseif cand and cand.type==id and cand.text==text then
+      local d,t=cand.comment:match('(%l+) ([1-5]+)$')
+      if d and #d==#t*2 and utf8.len(text)==#t then
+        learn(c,env,{w=text,d=d,t=t,combined=cand.comment:find('宿主 ',1,true) or cand.comment:find('组 ',1,true)})
+      else env.recent={} end
+    else env.recent={} end
+  end)
+end
+function M.P.fini(env)
+  sessions[env]=nil
+  for _,name in ipairs({'sel','edit','options','conn'}) do if env[name] then env[name]:disconnect() end end
+end
+local function fill(ctx,p,field,v,key)
+  local i=p.i
+  local actual=key or v
+  if field=='r' and second_aux and p.r[i]~='' then field='a' end
+  if field=='a' then
+    if not next(aux) then return end
+    v=p.a[i]..v:lower()
+  else
+    while i<=#p.initial and p[field][i]~='' do i=i+1 end
+    if i>#p.initial then
+      if field=='r' and p.pending and #p.pending<16 then apply_event(ctx,p,'X'..v) end
+      return
+    end
+  end
+  local suffix=#actual==1 and ('~'..actual:byte()) or ''
+  apply_event(ctx,p,field..i..':'..v..suffix)
+end
+-- Undo is opt-in. Default BackSpace edits the selected syllable, never
+-- the navigation history. Already confirmed segments are not editable.
+local function erase_slot(ctx,p)
+  local first=#p.tones+1
+  if p.extending then
+    local before=p.history:match('^(.*)|I%a$') or p.history:match('^(.*)|E$')
+    if before then show(ctx,before);return end
+  end
+  -- p.map tracks input order, not the visual final/tone/aux order.
+  -- Skip intervening moves and edits to other syllables. Deleting a
+  -- multi-letter auxiliary removes only its most recently typed byte.
+  local recent={}
+  for j=#p.map,1,-1 do
+    local tag=p.map[j]
+    local i=tonumber(tag:match('^[art](%d+)$'))
+    if i and i>=first and not recent[i] then recent[i]=tag end
+  end
+  local count=#p.initial-first+1
+  for step=0,count-1 do
+    local i=first+(p.i-first-step)%count
+    if recent[i] then apply_event(ctx,p,'D'..recent[i]);return end
+  end
+  if p.segment then
+    if #p.tones>0 then
+      -- Remove just the most recent selection, retaining any later edits.
+      local before,tones,after=p.history:match('^(.*)|C%l+ ([1-5?]+) [^|]+(.*)$')
+      if before then show(ctx,before..after..'|M'..(first-#tones));return end
+    end
+    local h=p.history:gsub('|S',''):gsub('|W%d+',''):gsub('|E','')
+    show(ctx,h:match(':P:$') and '' or h);return
+  end
+  if p.kind=='B' then
+    local before=p.history:match('^(.*)|B%l')
+    if before then show(ctx,before) else reset(ctx);ctx:pop_input(1) end
+  else
+    reset(ctx)
+    if p.initial~=ctx.input then ctx.input=p.initial;ctx.caret_pos=#p.initial end
+    ctx:refresh_non_confirmed_composition()
+  end
+end
+local function move_menu(ctx,env,k)
+  env.forwarding=true
+  env.engine:process_key(KeyEvent(k))
+  env.forwarding=false
+end
+local navigation={pagePrev='Page_Up',pageNext='Page_Down',up='Up',down='Down'}
+function M.P.func(key,env)
+  if key:release() or env.forwarding then return 2 end
+  local ctx=env.engine.context;local s=ctx.input
+  if key:super() or ctx:get_option('ascii_mode') then forget(ctx);return 2 end
+  local k=symbol(key);local act=keys[k];local normal=ctx:get_option(mode_key)
+  local code=key.keycode
+  if code>=65360 and code<=65367 then
+    -- Do not let selector consume application shortcuts or placeholder rows.
+    -- A real composition may have no menu while the caret is inside it:
+    -- Left/Right/Home/End must still reach navigator so End can restore it.
+    if s=='' or (not act and (key:shift() or key:ctrl() or key:alt())) then
+      forget(ctx);return 0
+    end
+    if code==65362 or code==65364 or code==65365 or code==65366 then
+      local selected=ctx:get_selected_candidate()
+      if not ctx:has_menu() or not selected or selected.type==id..'_empty' then return 0 end
+    end
+    -- Up/Down and paging already go through Rime. Only an explicit
+    -- remap needs translation; legacy default bindings are native too.
+    if not act or (navigation[act] and navigation[act]:gsub('_','')==k) then return 2 end
+  end
+  if (key:alt() or key:ctrl()) and not act then forget(ctx);return 2 end
+  if not k then return 2 end
+  if act=='mode' then ctx:set_option(mode_key,not normal);return 1 end
+  if act=='join' and s=='' and can_learn(ctx) then
+    local a,b=env.recent[1],env.recent[2]
+    if a and b and #(a.t..b.t)<=16 then
+      local args=a.d..b.d..' '..a.t..b.t..' '..a.w..b.w
+      if save('W '..args) then save('L '..args);env.recent={false,{w=a.w..b.w,d=a.d..b.d,t=a.t..b.t}} end
+      return 1
+    end
+  end
+  if s=='' and not k:match('^%a$') then forget(ctx);return 2 end
+  if s~='' and not s:match('^%l[%l67890]*$') then return 2 end
+  local p=current(ctx);local cand=ctx:get_selected_candidate()
+  -- Native cursor movement works on the backing spelling. Resume the
+  -- journal at its full span before a slot edit or candidate operation.
+  if p and ctx.caret_pos~=#s and not navigation[act] and (act or k:match('^%a$')) then
+    ctx.caret_pos=#s;ctx:refresh_non_confirmed_composition();cand=ctx:get_selected_candidate()
+  end
+  if act=='raw' then
+    local original=p and p.raw or literal(ctx,s)
+    forget(ctx);env.recent={};ctx:clear();env.engine:commit_text(original);return 1
+  end
+  if act=='cancel' then forget(ctx);ctx:clear();return 1 end
+  if act=='undo' then
+    if p then
+      if not backspace_undo then erase_slot(ctx,p);return 1 end
+      local prior=p.history:match('^(.*)|[^|]*$')
+      if prior then show(ctx,prior:match(':P:$') and '' or prior)
+      elseif p.kind=='B' then reset(ctx);ctx:pop_input(1)
+      else show(ctx,'') end
+    else
+      if #s==1 then forget(ctx) end
+      if k=='BackSpace' then return 2 end
+      ctx:pop_input(1)
+    end
+    return 1
+  end
+  if navigation[act] then
+    if not ctx:has_menu() or not cand or cand.type==id..'_empty' then return 0 end
+    move_menu(ctx,env,navigation[act])
+    return 1
+  end
+  -- The spelling no longer has a dictionary interpretation. Stay in
+  -- the same context until undo restores one or the user submits raw text.
+  if #s>0 and (s:find('%d%l') or #s:match('^%l+')>32) then
+    if k:match('^%l$') then ctx:push_input(k) end
+    return 1
+  end
+  if act=='pin' then
+    if can_learn(ctx) and not normal and cand and cand.type==id then
+      local code=p and p.initial..table.concat(p.r) or s
+      save('P '..code..' '..(pins[code]==cand.text and '-' or cand.text)..' -');ctx:refresh_non_confirmed_composition()
+    end
+    return 1
+  end
+  if act=='first' or act=='last' then
+    if cand and (cand.type==id or cand.type==id..'_part' or cand.type==id..'_custom' or cand.type==id..'_alt') then
+      local w=cand.text;local pos=act=='first' and 1 or utf8.offset(w,-1)
+      local ch=w:sub(pos,(utf8.offset(w,2,pos) or (#w+1))-1)
+      forget(ctx);ctx:clear();env.recent={};env.engine:commit_text(ch)
+    end
+    return 1
+  end
+  if act=='confirm' or (act and act:match('^pick')) then
+    if ctx:has_menu() then
+      local seg=ctx.composition:back();local pos=seg.selected_index
+      if act~='confirm' then pos=pos-pos%5+tonumber(act:sub(-1))-1 end
+      local c=seg:get_candidate_at(pos)
+      if c and c.type==id..'_part' then choose(ctx,c,false) elseif c and c.type~=id..'_empty' then ctx:select(pos) end
+    end
+    return 1
+  end
+  if act=='extend' or (p and p.extending and act=='lock') then
+    if p and p.segment then apply_event(ctx,p,'E') end
+    return 1
+  end
+  if p and p.extending and k:match('^%a$') then
+    if #p.initial<16 then apply_event(ctx,p,'I'..k) end
+    return 1
+  end
+  if act=='lock' then
+    if p and not p.segment then
+      if p.pending then apply_event(ctx,p,'L')
+      else show(ctx,'') end
+    elseif not p and #s<=16 and not s:find('%d') then show(ctx,s..':L:') end
+    return 1
+  end
+  if act=='segment' then
+    if p and p.segment then
+      local prior=p.history:match('^(.-)|S');show(ctx,prior and not prior:match(':P:$') and prior or '')
+    elseif p and #p.initial>1 then
+      if #s<2 then
+        local h=p.initial..':L:'
+        for j=1,#p.initial do
+          for _,field in ipairs({'r','t','a'}) do
+            if p[field][j]~='' then h=h..'|'..field..j..':'..p[field][j] end
+          end
+        end
+        local original=p.raw:gsub('.',function(ch) return string.format('%03d',ch:byte()) end)
+        ctx:set_property(journal,h..'|R'..original..'|O'..table.concat(p.map)..'|M'..p.i..'|S');ctx.input=p.initial;ctx.caret_pos=#p.initial
+      else apply_event(ctx,p,'S') end
+    elseif not p then
+      local initial=base_edit(s,normal,false)
+      if not normal and not s:find('%d') and #s<=16 and (not cand or (cand.comment:match(' (%d+)$') or ''):len()==#s) then initial=base_edit(s,false,true) end
+      if initial and #initial.initial>1 then show(ctx,s..(#initial.initial==#s and ':L:' or ':P:')..'|S') end
+    end
+    return 1
+  end
+  if act=='next' or act=='prev' then
+    if not p then
+      local raw=s:match('^(%l+)')
+      local n=cand and #(cand.comment:match(' ([1-5?]+)$') or '') or 0
+      local kind=(normal or #raw>16 or #s>#raw or (n>0 and n<#raw)) and 'P' or 'L'
+      p=replay(s,normal,s..':'..kind..':')
+    end
+    if p then
+      local first=#p.tones+1;local i=first+(p.i-first+(act=='next' and 1 or -1))%(#p.initial-first+1)
+      apply_event(ctx,p,'M'..i)
+    end
+    return 1
+  end
+  if act and (act:match('^width') or act=='shrink' or act=='grow') then
+    if p and p.segment then
+      local n=#p.initial-#p.tones
+      local width=p.width or (cand and cand.text~='' and utf8.len(cand.text)) or 1
+      width=tonumber(act:sub(-1)) or (width+(act=='grow' and 1 or -1))
+      apply_event(ctx,p,'W'..math.max(1,math.min(n,width)))
+    end
+    return 1
+  end
+  if act and act:match('^tone') then
+    local t=act:sub(-1)
+    if p then fill(ctx,p,'t',t,k)
+    elseif ctx.caret_pos==#s then
+      local digit=('67890'):sub(tonumber(t),tonumber(t))
+      local digits=s:match('%d+$') or ''
+      local actual=#k==1 and k or ("';/.,"):sub(tonumber(t),tonumber(t))
+      ctx:set_property(raw_tones,(ctx:get_property(raw_tones) or ''):sub(1,#digits)..actual)
+      if lookup(s..digit,normal).valid then ctx:push_input(digit)
+      elseif cand and cand.comment:find('宿主 ',1,true) then ctx:push_input(digit);if not ctx:has_menu() then ctx:pop_input(1) end end
+    end
+    return 1
+  end
+  if k:match('^%u$') then
+    local use_aux=false
+    if p and p.pending and p.r[p.i]~='' and next(aux) then
+      -- A valid user prefix on the focused reading wins after a final.
+      -- Otherwise a later capital can still move the initial boundary.
+      for ch,codes in pairs(aux) do
+        for a in pairs(codes) do
+          if a:sub(1,1)==k:lower() and readings[ch..p.initial:sub(p.i,p.i)..p.r[p.i]] then use_aux=true;break end
+        end
+        if use_aux then break end
+      end
+    end
+    if p and p.pending and not use_aux and #p.pending<16 then apply_event(ctx,p,'B'..k:lower())
+    elseif p then fill(ctx,p,'a',k)
+    elseif #s<16 and not s:find('%d') then
+      ctx:set_property(journal,s..k:lower()..':B:');ctx:push_input(k:lower())
+    end
+    return 1
+  end
+  if k:match('^%l$') then
+    if p then
+      -- Only an explicit lock or capital boundary can start a new word.
+      -- Earlier finals are optional; only the focused last slot matters.
+      -- A second final configured as auxiliary is still part of this word.
+      if not p.segment and (p.kind=='L' or p.kind=='B') and not second_aux
+        and not ctx:get_option(id..'_manual') and cand and cand.type==id
+        and cand.text~='' and utf8.len(cand.text)==#p.initial
+        and p.i==#p.initial and p.r[p.i]~='' then
+        ctx:commit();ctx:push_input(k)
+      else fill(ctx,p,'r',k) end
+      return 1
+    end
+    -- Bypass speller's candidate-dependent auto-selection and length limits.
+    ctx:push_input(k);return 1
+  end
+  if k:match('^%d$') or special[k] then return 1 end
+  if k:match('^%p$') then return 0 end
+  return 2
+end
+M.lookup=lookup
+return M

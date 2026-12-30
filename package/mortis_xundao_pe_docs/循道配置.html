@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>循道码 · 按键与辅助码</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f4ee;color:#243731;font:16px/1.6 system-ui,'Microsoft YaHei',sans-serif}main{width:min(960px,94%);margin:auto;padding:26px 0 44px}h1{font:700 clamp(28px,5vw,42px) serif;letter-spacing:.06em;margin:0}h2{font-size:21px;margin:0}p{margin:8px 0;color:#455b52}section,footer{padding:clamp(14px,3vw,28px);border:1px solid #d7dcd3;background:#fffefa;border-radius:14px;margin-top:18px}label{display:block}button,input,textarea,select{font:inherit;border:1px solid #a8b8ac;border-radius:7px;background:white;color:inherit;padding:8px;max-width:100%}input[type=text],textarea{width:100%;font:16px/1.5 Consolas,monospace}textarea{resize:vertical}button{cursor:pointer;font-weight:600;margin:5px 5px 0 0}button.main{background:#146354;color:white}button:disabled{opacity:.4;cursor:not-allowed}input[type=checkbox]{accent-color:#146354;width:18px;height:18px;vertical-align:middle}#keys,.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));gap:12px 18px;margin:16px 0}.bad{border-color:#bf413c;background:#fff6ed}#notice{font-weight:600;color:#146354}#notice.error{color:#a42821}summary{cursor:pointer}footer{position:sticky;bottom:0;padding:12px 15px;box-shadow:0 -3px 12px #15372c0d}output{display:block}input:focus,button:focus,select:focus,textarea:focus{outline:3px solid #c69b5a}small{color:#52645e}code{background:#f0eee9;padding:0 4px}h3{margin:14px 0 4px}[hidden]{display:none!important}
+</style><main>
+<h1>循道码 · 配置</h1><p>无需联网。调整按键、添加自己的辅助码，再将配置交给对应的输入法。默认不会写入任何辅助码。</p>
+<section><h2>01　PE · CyIME</h2><div class="row"><label>读取旧配置 <input type="file" id="file" accept=".txt"></label></div>
+<p id="instructions"></p><small>导入会替换当前表单内容。只处理本页生成的文本设置。</small></section>
+<section><h2>02　编辑按键</h2><p>一项可填多个按键，用空格分开。字母用于组码；可选半角标点、数字、下列键名或 <code>Ctrl+j</code> 这样的组合，也支持 Ctrl+Shift+j、Alt+F8 等（修饰键按 Ctrl、Alt、Shift 排列）。全角符号会按半角导出。上档符号直接填 <code>!</code>、<code>@</code>、<code>{</code> 等。67890 不能用于补调。</p><small id="allowed"></small><div id="keys"></div><label><input type="checkbox" id="backUndo"> 退格撤销上一步</label><small>默认关闭：按当前声母的实际输入顺序倒删韵母、声调或辅助码，每次一键，不撤销移位；开启后退格也会撤销移动及范围操作。</small><button id="reset">还原默认按键</button><p>默认键位：空格选中文，回车或半角 ~ 提交实际编码（软回车被宿主接管时用 ~）。末大写字母定位声母边界，显式锁定后大写补辅助码、小写补韵。分段中用 6、7、8 指定 1、2、3 字，9 缩小、0 扩大。</p></section>
+<section><h2>03　个人辅助码</h2><label><input type="checkbox" id="second"> 当前声母已有韵母时，后续小写输入改补本字辅助码</label><p>默认关闭。开启后请手动切换声母再补下一个韵。每行一个汉字和一串字母，空格分隔。可为同一字写多行，按前缀筛选。没有辅助码表时不要启用。</p>
+<label>追加导入字码表 <input type="file" id="table" accept=".txt,.tsv"></label><textarea id="aux" rows="6" placeholder="计 yj&#10;算 sz&#10;机 mj" aria-label="辅助码表"></textarea><details><summary>预览完整配置（也可手动复制）</summary><textarea id="preview" rows="9" readonly aria-label="完整配置"></textarea></details></section>
+<section><h2>04　模糊音与纠错</h2><label id="followLine"><input type="checkbox" id="follow" checked> 跟随 CyIME 的可识别模糊音和纠错设置（手动勾选的组优先）</label><p>本地规则默认关闭。勾选后只扩展未锁定输入的候选，不改原码。精确候选优先，扩展候选标记“模糊”或“纠错”。</p><h3>模糊音</h3><div class="row" id="fuzzy"></div><h3>纠错（至少三个字母）</h3><div class="row" id="correction"></div></section>
+<footer><output id="notice" aria-live="polite"></output><button class="main" id="copy">复制完整配置（含辅助码）</button><button id="save">下载配置文件</button></footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), prefix='mortis_xundao_pe';
+const defaults={lock:['锁定声母','! Tab'],segment:['分段','@ Shift+Tab'],extend:['追加声母','+'],prev:['上一声母','( ['],next:['下一声母',') ]'],first:['取首字','{'],last:['取尾字','}'],tone1:['一声',"'"],tone2:['二声',';'],tone3:['三声','/'],tone4:['四声','.'],tone5:['轻声',','],width1:['分段 · 一字','6'],width2:['分段 · 两字','7'],width3:['分段 · 三字','8'],shrink:['缩小范围','9'],grow:['扩大范围','0'],mode:['切换输入模式','Ctrl+\\'],join:['合并最近两词','Ctrl+j'],pin:['固定或取消','Ctrl+;'],pagePrev:['上一页','- PageUp'],pageNext:['下一页','= PageDown'],pick1:['候选一','1'],pick2:['候选二','2'],pick3:['候选三','3'],pick4:['候选四','4'],pick5:['候选五','5'],confirm:['确认高亮','Space'],raw:['原码上屏','Enter ~'],undo:['退格','BackSpace'],cancel:['取消','Escape'],up:['上一候选','Up'],down:['下一候选','Down']};
+const fields=Object.keys(defaults), names='Tab Shift+Tab Space Enter BackSpace Escape Up Down PageUp PageDown'.split(' ').concat(Array.from({length:12},(_,i)=>'F'+(i+1)));
+$('allowed').textContent='可用键名：'+names.join('、')+'。只在宿主把按键交给 Rime 时生效。';
+for(const id of fields){const el=document.createElement('label'),input=document.createElement('input');input.type='text';input.id=id;input.value=defaults[id][1];input.autocomplete='off';input.spellcheck=false;el.textContent=defaults[id][0];el.append(input);$('keys').append(el)}
+function filename(){return prefix+'.settings.txt'}
+function notice(t,bad=false){$('notice').textContent=t;$('notice').className=bad?'error':''}
+function normalize(k){
+  k=k.replace(/[！-～]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xfee0)).replaceAll('。','.');
+  const m=k.match(/^((?:Ctrl\+)?(?:Alt\+)?)(Shift\+)?(.+)$/);
+  if(!m)return '';
+  let [,prefix,shift,key]=m;shift=shift||'';
+  if(names.includes(key)&&key!=='Shift+Tab')return prefix+shift+key;
+  if(!/^[!-~]$/.test(key))return '';
+  if(/^[a-zA-Z]$/.test(key))return prefix?prefix+shift+key.toLowerCase():'';
+  if(shift){const i="`1234567890-=[]\\;',./".indexOf(key);if(i>=0)key='~!@#$%^&*()_+{}|:"<>?'[i]}
+  return prefix+key;
+}
+const ruleGroups={fuzzy:'z_zh c_ch s_sh n_l f_h r_l an_ang en_eng in_ing ian_iang uan_uang'.split(' '),correction:['neighbor','transpose','missing','extra']};
+const labels={neighbor:'邻键替换',transpose:'相邻换位',missing:'补漏键',extra:'去多键'};
+for(const [group,list] of Object.entries(ruleGroups))for(const id of list){const wrap=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.id='rule_'+id;cb.onchange=validate;wrap.append(cb,document.createTextNode(' '+(labels[id]||id.replace('_',' / '))));$(group).append(wrap)}
+function validate(){const seen=new Map(), errors=[], output=[];
+for(const id of fields){const el=$(id);el.classList.remove('bad');const tokens=el.value.trim().split(/\s+/).map(normalize);for(const k of tokens){let err='';if(!k)err='不支持此键';else if(id.startsWith('tone')&&/^[67890]$/.test(k))err='数字 67890 不可作声调';else if(seen.has(k)){err='与“'+defaults[seen.get(k)][0]+'”重复';$(seen.get(k)).classList.add('bad')}else seen.set(k,id);if(err){errors.push(defaults[id][0]+' '+k+'：'+err);el.classList.add('bad')}}output.push('key '+id+' '+tokens.join(' '))}
+for(const [group,list] of Object.entries(ruleGroups)){const active=list.filter(id=>$('rule_'+id).checked);if(active.length)output.push(group+' '+active.join(' '))}
+output.push('backspace_undo '+Number($('backUndo').checked));output.push('second_aux '+Number($('second').checked));const codes=new Set();let n=0;for(const line of $('aux').value.split(/\r?\n/)){n++;if(!line.trim()||line.trim().startsWith('#'))continue;const m=line.trim().match(/^(\p{Script=Han})\s+([a-zA-Z]+)$/u);if(!m){errors.push('辅助码第 '+n+' 行应为“汉字 字母”');break}codes.add('aux '+m[1]+' '+m[2].toLowerCase())}
+if($('second').checked&&!codes.size)errors.push('请先添加辅助码或关闭第二韵母转辅助码。');output.push('cy_follow '+Number($('follow').checked));
+$('instructions').textContent='无需插件：下载设置放入 CyIME 的 Rime 用户目录，重新部署。也可用可选插件粘贴完整配置。文件名：'+filename()+'。';
+$('save').disabled=$('copy').disabled=Boolean(errors.length);$('preview').value=errors.length?'':output.concat([...codes]).join('\n')+'\n';notice(errors[0]||`可导出 · ${fields.length} 项功能 · ${codes.size} 条辅助码`,Boolean(errors.length));return !errors.length}
+function download(name,value){const a=document.createElement('a');const url=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+for(const id of ['keys','aux','second','follow','backUndo'])$(id).addEventListener('input',validate);
+$('reset').onclick=()=>{for(const id of fields)$(id).value=defaults[id][1];validate()};
+$('save').onclick=()=>{if(validate())download(filename(),$('preview').value)};
+$('copy').onclick=async()=>{if(!validate())return;try{await navigator.clipboard.writeText($('preview').value);notice('已复制完整配置（含辅助码）')}catch{$('preview').parentElement.open=true;$('preview').select();notice('浏览器未开放剪贴板，请复制已选中的配置。')}};
+$('table').onchange=async e=>{const f=e.target.files[0];if(f){$('aux').value+='\n'+await f.text();e.target.value='';validate()}};
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;const bindings=new Map(),a=[],selected=new Set();let second=false,follow=true,backUndo=false;for(const line of (await f.text()).split(/\r?\n/)){if(!line.trim()||line.startsWith('#'))continue;const [kind,k,...v]=line.trim().split(/\s+/);if(kind==='key'&&fields.includes(k))bindings.set(k,v.join(' '));else if(Object.hasOwn(ruleGroups,kind)&&[k,...v].every(id=>ruleGroups[kind].includes(id)))[k,...v].forEach(id=>selected.add(id));else if(kind==='aux')a.push(k+' '+v.join(' '));else if(kind==='backspace_undo'&&!v.length&&/^[01]$/.test(k))backUndo=k==='1';else if(kind==='cy_follow'&&/^[01]$/.test(k))follow=k==='1';else if(kind==='second_aux'&&/^[01]$/.test(k))second=k==='1';else return notice('未识别该文件；原表单未改动。',true)}if(!bindings.size&&!a.length)return notice('配置为空。',true);if(!bindings.has('raw')&&bindings.get('confirm')==='Space Enter')bindings.set('confirm','Space');for(const id of fields)$(id).value=bindings.get(id)??defaults[id][1];for(const list of Object.values(ruleGroups))for(const id of list)$('rule_'+id).checked=selected.has(id);$('backUndo').checked=backUndo;$('follow').checked=follow;$('second').checked=second;$('aux').value=a.join('\n');e.target.value='';validate()};validate();
+</script></html>

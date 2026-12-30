@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.zip binary
 **/LICENSE* -text
+
+*.xipk binary
+package/** -text
