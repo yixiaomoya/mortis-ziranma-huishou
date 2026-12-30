@@ -37,9 +37,9 @@
     - schema: mortis_ziranma_huishou
     - schema: mortis_ziranma_huishou_vertical</pre></div></div>
 <div><p><b>4．</b>在小狼毫菜单选「重新部署」。完成后按 <kbd>F4</kbd>，选择「墨然回首·横排」或「墨然回首·竖排」。两者只是候选排列不同，共用词频和输入模式。</p></div>
-<h3>手机　｜　Android · CyIME 1.16.14</h3>
-<p>确认自带的雾凇拼音可用。用过旧版墨然增强的，先恢复旧插件修改的补丁并停用旧增强。打开 <a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10">PE 0.1.10 发布页 ↗</a>，把 <span>mortis-ziranma-huishou-PE-0.1.10.zip</span> 整包作为方案导入，重新部署，选中文 26 键「墨然回首·PE」。只有这一个入口。</p>
-<p>基础输入不用插件。XIPK 0.1.9 是可选的按键增强和配置工具，不能当方案导入。手机的数字、大小写和符号是否作为按键传入，取决于宿主和键盘。</p>
+<h3>手机　｜　Android · CyIME 官方版</h3>
+<p>在 <a href="https://github.com/Cyletix/CyIME">CyIME 主项目（官方版）</a>中确认雾凇拼音可用。用过旧版墨然增强的，先恢复旧插件修改的补丁并停用旧增强。打开 <a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10">PE 0.1.10 发布页 ↗</a>，把 <span>mortis-ziranma-huishou-PE-0.1.10.zip</span> 整包作为方案导入，重新部署，选中文 26 键「墨然回首·PE」。只有这一个入口。</p>
+<p>直接导入方案 ZIP 即可，无需插件，也无需改版或分支版 CyIME。手机的数字、大小写和符号是否作为按键传入，取决于宿主和键盘。</p>
 <div><b>装好后检查</b><p>打 <code>jsj</code> 找「计算机」，再补 <code>iri</code>。若当前是「普通自然码双拼」，先取消组码，在方案选项切回「回首模式」，或用 <kbd>Ctrl+\</kbd> 切换。然后回到<a href="#p1">第 1 页</a>。</p></div>
 
 <a name="p3"></a>

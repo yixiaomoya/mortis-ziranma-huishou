@@ -1,6 +1,6 @@
 # 墨然回首 · 来源与致谢
 
-适用于墨然码 **PC 0.1.26、PE 0.1.10** 及可选的「墨然码 · 按键与配置」插件 **0.1.9**。这里区分本项目实现、随包数据、设计参考与宿主资源。分支中的其他输入方案请以各自的来源清单为准。
+适用于墨然码 **PC 0.1.26、PE 0.1.10** 及历史发布的「墨然码 · 按键与配置」插件 **0.1.9**。这里区分本项目实现、随包数据、设计参考与宿主资源。分支中的其他输入方案请以各自的来源清单为准。
 
 ## 项目与回首输入
 
@@ -36,10 +36,19 @@
 
 - 感谢 **RIME Developers** 的 [librime](https://github.com/rime/librime) 与 C API、[librime-lua 开发者](https://github.com/hchunhui/librime-lua)及 [Lua](https://www.lua.org/license.html)。项目通过处理器与翻译器接口运行，不附引擎和 Lua 解释器。[rime-prelude](https://github.com/rime/rime-prelude) 提供默认标点等公共配置，感谢 Gong Chen 及贡献者；见 [LGPL v3](package/LICENSE-LGPL-3.0.txt) 与 [GPL v3](package/LICENSE-GPL-3.0.txt)。
 - Windows 使用 [小狼毫 Weasel](https://github.com/rime/weasel)。横排与竖排共享词表和脚本，竖排由 [build_layout.py](build_layout.py) 生成；[图标构建脚本](tools/make_icon.py)保留在仓库中。开发和校验另使用 Python、PyYAML 与历史排序审计工具 [Lupa](https://pypi.org/project/lupa/2.6/)，不要求终端用户安装。
-- 感谢 [onlyjco/CJIME](https://github.com/onlyjco/CJIME/tree/V2.8)。早期 PE 的数字分发、键盘布局和注释入口以该宿主验证，[历史版本](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pe-v0.1.2/PE)可查。当前 PE 已改为 CyIME 单入口；没有把旧键盘补丁装进新版。
-- **[Cyletix/CyIME](https://github.com/Cyletix/CyIME)** 是上游 Android 项目。**[iyekusaLumin/CyIME](https://github.com/iyekusaLumin/CyIME)** 是独立维护的非官方共存增强分支；感谢其 `host.rime` 接口、按方案送键和设置管理工作。分支[说明](https://github.com/iyekusaLumin/CyIME/blob/34a368216b716f66475ba5443a897c1024fa8479/README.md)列明了官方基线 1.16.14、共存增强版 1.16.14.1、独立签名和数据目录；二者不能互相替代。上游与共存分支各自负责其发行和许可，不由墨然码重新打包。
+
+### Android 输入法作者
+
+墨然码、归鹤码、回音码和循道码的 PE 方案 ZIP 均可直接导入 [CyIME 官方版](https://github.com/Cyletix/CyIME)。无需安装插件，也不需要改版或分支版 CyIME。
+
+- 感谢 [onlyjco（CJIME）](https://github.com/onlyjco/CJIME) 为早期 PE 方案提供 Android 输入环境，让我们得以验证数字选词和键盘布局。参见 [CJIME V2.8](https://github.com/onlyjco/CJIME/tree/V2.8) 和 [早期 PE 版本](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pe-v0.1.2/PE)。
+- 感谢 [Cyletix（CyIME 主项目）](https://github.com/Cyletix/CyIME) 对外部输入方案的支持，让用户可以直接导入 PE 方案包。
+- 感谢 [iyekusaLumin（CyIME 共存增强分支）](https://github.com/iyekusaLumin/CyIME) 在按键转发和方案配置管理方面的适配工作。该分支的 `host.rime` 接口、独立签名与数据目录见[分支说明](https://github.com/iyekusaLumin/CyIME/blob/34a368216b716f66475ba5443a897c1024fa8479/README.md)。官方版和共存版各自发行，本项目不重新打包。
+
+### 兼容工作与历史插件
+
 - 感谢 **newmo4** 提供墨然回首 PE 系列方案包，见[共存分支的归属说明](https://github.com/iyekusaLumin/CyIME/blob/34a368216b716f66475ba5443a897c1024fa8479/README.md#L39-L45)。该处描述的是方案包提供关系。旧「通用输入增强」「冰雪四拼支持」「墨然回首支持」0.2.8 作为插件接口与按键共存参考。感谢提供这些兼容材料和《让墨然码听懂你的双拼键位》输入映射建议的朋友。建议文档不是本版随包程序，旧 XIPK 也未改名重发。
-- [本项目可选插件](PE/cyime/) `io.mortis.ziranma.cykeys` 是针对墨然码单一入口的按键与配置工具，非上述三个插件的升级替代包，未附其他方案的 Lua 功能。请勿同时用多个插件管理同一入口。
+- [本项目曾发布的插件](PE/cyime/) `io.mortis.ziranma.cykeys` 是针对墨然码单一入口的按键与配置工具，非上述三个插件的升级替代包，未附其他方案的 Lua 功能。它不是 PE 方案的依赖。
 
 ## 可选词库和模型
 

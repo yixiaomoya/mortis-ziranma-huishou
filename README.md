@@ -14,7 +14,7 @@
 
 ## 下载与安装
 
-**手机双拼下载：** [墨然码 0.1.10](PE/README.md) · [归鹤码 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) · [回音码 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) · [循道码 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5)。直接导入对应的方案 ZIP，增强插件可选。
+**手机双拼：墨然码、归鹤码、回音码、循道码** 的 PE 方案包均可直接导入 [CyIME 主项目（官方版）](https://github.com/Cyletix/CyIME)。**不需要安装插件，也不需要改版或分支版 CyIME。** 请按下表选择键位，下载对应的 ZIP。
 
 | 平台 | 安装包 | 使用说明 |
 |---|---|---|
@@ -25,16 +25,16 @@
 
 ### Android · 按双拼键位选择
 
-四套双拼方案采用墨然码 PE 0.1.10 的操作方式，面向 **CyIME 1.16.14 中文 26 键**。先选自己习惯的键位，再试打「计算机」：声母都是 `jsj`，「算」的韵母按所选键位补 `r`、`c` 或 `t`。
+四套双拼方案采用墨然码 PE 0.1.10 的操作方式，使用 **CyIME 中文 26 键**。先选自己习惯的键位，再试打「计算机」：声母都是 `jsj`，「算」的韵母按所选键位补 `r`、`c` 或 `t`。
 
-| 双拼键位 · 方案说明 | 直接导入 ZIP | 计算机 | 可选插件 | 更新与校验 |
-|---|---|---|---|---|
-| 自然码 · [墨然码](PE/README.md) | [PE 0.1.10](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-PE-0.1.10.zip) | `jsjiri` | [XIPK 0.1.9](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10) |
-| 小鹤双拼 · [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | `jsjiri` | [XIPK 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-CyIME-0.1.7.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
-| 拼音加加 · [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | `jsjici` | [XIPK 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-CyIME-0.1.4.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
-| 首道双拼 · [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | `jsjiti` | [XIPK 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-CyIME-0.1.5.xipk) | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
+| 双拼键位 · 方案说明 | 直接导入 ZIP | 计算机 | 更新与校验 |
+|---|---|---|---|
+| 自然码 · [墨然码](PE/README.md) | [PE 0.1.10](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-PE-0.1.10.zip) | `jsjiri` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10) |
+| 小鹤双拼 · [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | `jsjiri` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
+| 拼音加加 · [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | `jsjici` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
+| 首道双拼 · [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | `jsjiti` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
 
-**手机先不装插件。** 确认 CyIME 的雾凇拼音可用，直接导入所选方案 ZIP，部署后切到对应方案。各包自带离线配置页和手机说明，个人配置、学习、固定和自造词按方案分开。只有需要增强按键路由、粘贴配置或备份恢复时，才在插件管理中导入同一行的 XIPK。插件需要 `host.rime`，请先看[宿主区别与升级注意事项](PE/README.md)。
+**安装步骤：** 确认 CyIME 自带的雾凇拼音能输入中文，直接导入所选的完整 ZIP，重新部署并切到对应方案，再用表中的编码试打「计算机」。各包自带离线配置页和手机说明，个人配置、学习、固定和自造词按方案分开。
 
 四套方案均支持雾凇扩词、自定义短语、辅助码、模糊音、纠错与隐身模式，继承宿主 T9、CyLM 配置，支持可选万象语法模型。模型不随包分发，实际重排取决于宿主。方向键默认只做原生导航，不参与编码。
 
@@ -121,13 +121,13 @@ patch:
 
 ## 其他方案与旧版
 
-**当前版本**：归鹤码、回音码、循道码均已适配 CyIME 1.16.14，与墨然码 PE 0.1.10 使用同一套操作规则。点击版本号直接下载方案 ZIP，键位表和升级步骤见各自的手机说明。全复码仍按原分支规则使用。[返回下载区](#下载与安装)
+归鹤码、回音码、循道码与墨然码 PE 0.1.10 使用同一套操作规则。点击版本号直接下载方案 ZIP，键位表和升级步骤见各自的手机说明。全复码仍按原分支规则使用。[返回下载区](#下载与安装)
 
 | 平台 | 分支 | 下载 | 使用说明 |
 |---|---|---|---|
-| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
-| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
-| Android · 首道双拼 | [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/xundao-pe/package/mortis_xundao_pe_docs/手机使用说明.md) · [插件与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
+| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.7/mortis-flypy-PE-0.1.7.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.7) |
+| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.4/mortis-pyjj-PE-0.1.4.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.4) |
+| Android · 首道双拼 | [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.5/mortis-xundao-PE-0.1.5.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/xundao-pe/package/mortis_xundao_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.5) |
 | Android · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
 | Windows · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) | [PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
 
@@ -150,7 +150,11 @@ Windows 横竖排已做部署和实装副本回归。PE 使用 CyIME 安装包�
 
 ## 方案与数据致谢
 
-作者：**逸筱墨**。感谢周志农的自然码双拼、佛振（Gong Chen）的 Rime 自然碼雙拼、谭淞宸的冰雪四拼与冰雪三拼；感谢 jieba、pypinyin 及读音数据上游，Rime、librime-lua、小狼毫、CJIME、CyIME 官方和共存增强分支、雾凇与万象项目，以及提供兼容材料和试打反馈的朋友。
+作者：**逸筱墨**。感谢周志农的自然码双拼、佛振（Gong Chen）的 Rime 自然碼雙拼、谭淞宸的冰雪四拼与冰雪三拼；感谢 jieba、pypinyin 及读音数据上游，Rime、librime-lua、小狼毫、雾凇与万象项目，以及提供兼容材料和试打反馈的朋友。
+
+- 感谢 [onlyjco（CJIME）](https://github.com/onlyjco/CJIME) 为早期 PE 方案提供 Android 输入环境，让我们得以验证数字选词和键盘布局。
+- 感谢 [Cyletix（CyIME 主项目）](https://github.com/Cyletix/CyIME) 对外部输入方案的支持，让用户可以直接导入 PE 方案包。
+- 感谢 [iyekusaLumin（CyIME 共存增强分支）](https://github.com/iyekusaLumin/CyIME) 在按键转发和方案配置管理方面的适配工作。
 
 [完整致谢与许可边界](CREDITS.md) · [桌面词表溯源](package/SOURCES.md) · [手机词表溯源](PE/package/mortis_pe_docs/SOURCES.md)
 
