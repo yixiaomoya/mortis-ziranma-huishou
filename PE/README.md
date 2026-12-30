@@ -42,7 +42,7 @@
 
 ## 可选插件与宿主版本
 
-[墨然码 · 按键与配置 0.1.10（XIPK）](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk) 是单独的工具插件，ID 为 `io.mortis.ziranma.cykeys`。**只在需要时使用。** 先装方案，再从插件管理安装 XIPK。可启用按键路由、粘贴完整配置、交换上一份配置或查看模型文件状态。应用会写入设置、保存上一份并请求部署；配置草稿不会自动生效。备份只针对设置，不是完整的词库备份。
+[墨然码 · 按键与配置 0.1.9（XIPK）](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.10/mortis-ziranma-huishou-CyIME-0.1.9.xipk) 是单独的工具插件，ID 为 `io.mortis.ziranma.cykeys`。**只在需要时使用。** 先装方案，再从插件管理安装 XIPK。可启用按键路由、粘贴完整配置、交换上一份配置或查看模型文件状态。应用会写入设置、保存上一份并请求部署；配置草稿不会自动生效。备份只针对设置，不是完整的词库备份。
 
 插件声明最低宿主版本 `1.16.14`，还需要 `host.rime` 的读写、部署和按键路由接口。**版本号本身不保证支持。** [iyekusaLumin/CyIME](https://github.com/iyekusaLumin/CyIME) 是基于 [Cyletix 官方项目](https://github.com/Cyletix/CyIME) 的非官方共存增强分支，宿主接口、包名、签名及数据目录见[分支说明](https://github.com/iyekusaLumin/CyIME/blob/34a368216b716f66475ba5443a897c1024fa8479/README.md)。本项目插件不是其旧版「墨然回首支持」，不要让两个插件同时接管墨然码。插件可访问 Rime 用户目录，请只安装可信来源的文件。
 
