@@ -1,14 +1,20 @@
-# 归鹤码·PE 0.1.7｜CyIME 1.16.14
+# 归鹤码·PE 0.1.7｜CyIME 中文 26 键
 
-[方案 ZIP](./归鹤码-PE-0.1.7.zip?raw=true) · [手机说明](./package/mortis_flypy_pe_docs/手机使用说明.md) · [离线配置页](./package/mortis_flypy_pe_docs/归鹤配置.html) · [数据来源与许可](./package/mortis_flypy_pe_docs/SOURCES.md) · [可选插件](./归鹤码-CyIME-0.1.7.xipk?raw=true)
+**可直接在 [CyIME 主项目（官方版）](https://github.com/Cyletix/CyIME) 中导入本页的 PE 方案 ZIP，无需插件，也无需改版或分支版 CyIME。**
 
-本分支以墨然码 PE 0.1.10 的操作规格为基准，保留小鹤双拼键位和 `mortis_flypy_huishou_pe` 数据前缀，版本独立递增。先备份个人文件和旧包，使用旧入口（`_plain`、`_digits`、`_digits_plain`）时先切回主入口。新版不打包 CJ 专属布局或兼容入口，不会主动删除旧布局；如仍显示旧入口，请停用。需要回退时先恢复插件补丁、停用插件，换回同分支旧包和对应的数据备份，重新部署。不同方案不交换个人文件。
+[方案 ZIP](./归鹤码-PE-0.1.7.zip?raw=true) · [手机说明](./package/mortis_flypy_pe_docs/手机使用说明.md) · [离线配置页](./package/mortis_flypy_pe_docs/归鹤配置.html) · [数据来源与许可](./package/mortis_flypy_pe_docs/SOURCES.md)
 
-## 先装 ZIP，无需插件
+## 下载与安装
 
-备份个人数据，如已安装旧增强插件，请先恢复其补丁并停用旧插件。确认 CyIME 自带的雾凇拼音可用，直接导入 **归鹤码-PE-0.1.7.zip**，重新部署，选择中文 26 键「归鹤码·PE」。唯一的 external 入口是 `mortis_flypy_huishou_pe`。方案已声明大小写、数字和全部半角可打印符号；无需插件即可使用引擎功能。空码时数字与标点按通常方式处理，组码时数字走主键盘数字行。若宿主、手势、独立面板、系统快捷键直接提交了文本而非送键，Lua 无法截获。先试 `jsJiri`、`b!u/`、`rgvn!@7fs1.ig1`。
+1. 确认 CyIME 自带的雾凇拼音可用，直接导入 **归鹤码-PE-0.1.7.zip**。
+2. 重新部署，选择中文 26 键「归鹤码·PE」。
+3. 先试 `jsJiri`、`b!u/`、`rgvn!@7fs1.ig1`。
 
-**无插件配置**：浏览器打开 `mortis_flypy_pe_docs/归鹤配置.html`，下载 `mortis_flypy_huishou_pe.settings.txt`，放入 CyIME 的 Rime 用户目录，和本方案的 schema 同级，再部署并重新进入。不能直接访问目录时，可在方案 ZIP 根目录加入这个文本后整包导入，注意备份个人设置。**可选**：若需要按键路由增强、粘贴配置、备份与恢复，再导入并启用 `归鹤码-CyIME-0.1.7.xipk`，在插件设置应用完整文本，不要把插件当方案导入。
+**升级与回退**：本分支以墨然码 PE 0.1.10 的操作规格为基准，保留小鹤双拼键位和 `mortis_flypy_huishou_pe` 数据前缀，版本独立递增。先备份个人文件和旧包，使用旧入口（`_plain`、`_digits`、`_digits_plain`）时先切回主入口。新版不打包 CJ 专属布局或兼容入口，不会主动删除旧布局；如仍显示旧入口，请停用。用过旧增强插件的用户，请在升级或回退前用原插件还原补丁并停用它。回退时换回同分支旧包和对应的数据备份，再重新部署。不同方案不交换个人文件。
+
+唯一的 external 入口是 `mortis_flypy_huishou_pe`。方案已声明大小写、数字和全部半角可打印符号；无需插件即可使用引擎功能。空码时数字与标点按通常方式处理，组码时数字走主键盘数字行。若宿主、手势、独立面板、系统快捷键直接提交了文本而非送键，Lua 无法截获。
+
+**离线配置**：浏览器打开 `mortis_flypy_pe_docs/归鹤配置.html`，下载 `mortis_flypy_huishou_pe.settings.txt`，放入 CyIME 的 Rime 用户目录，和本方案的 schema 同级，再部署并重新进入。不能直接访问目录时，可在方案 ZIP 根目录加入这个文本后整包导入，注意备份个人设置。
 
 **跟随宿主**：`cy_follow 1` 默认只读 `double_pinyin_flypy.custom.yaml` 和 `rime_ice.custom.yaml` 中完整的 `# BEGIN CYIME SPELLING` 至 `# END CYIME SPELLING`。优先识别双拼的 11 组 fuzz/derive，缺少时参考雾凇；仅在检测到明确的 `translator/enable_correction: true` 时推启邻键与未被禁用的三类纠错，不把未写出的 Android 私有偏好视为已知。不读取外部程序也不写宿主补丁。每组优先级为手动勾选 > 可选的 `mortis_flypy_huishou_pe.host.txt` 对应行 > 宿主受管段。`cy_follow 0` 完全关闭跟随。设置改变后请重新部署并切回。
 
@@ -77,4 +83,12 @@ CyIME 的软回车可能在送到方案之前直接提交宿主原码或预编�
 
 ## 本地构建与验证
 
-分支 `flypy-pe`。Python 3.10+：`python build.py` 从本目录 `package/` 白名单生成 ZIP，不读取 PC 或其他方案。`python audit.py` 校验成品、版本与冻结表，`python test.py "CyIME APK 路径"` 在临时目录部署成品；需 PyYAML 和带 Lua 的 Windows Rime（可设 `RIME_DLL`）。可另设 `CUSTOM_TEST=1`、`RULE_TEST=1`、`FOLLOW_TEST=on/off/manual/host`、`UNDO_TEST=0/1` 分别复测，以及 `NAV_TEST=legacy/custom` 验证原生方向键和改绑。插件在 `cyime/` 另行构建。隔离测试不等于真机验证，仍需检查新装、覆盖、送键、模型和重启保持。
+分支 `flypy-pe`。Python 3.10+：`python build.py` 从本目录 `package/` 白名单生成 ZIP，不读取 PC 或其他方案。`python audit.py` 校验成品、版本与冻结表，`python test.py "CyIME APK 路径"` 在临时目录部署成品；需 PyYAML 和带 Lua 的 Windows Rime（可设 `RIME_DLL`）。可另设 `CUSTOM_TEST=1`、`RULE_TEST=1`、`FOLLOW_TEST=on/off/manual/host`、`UNDO_TEST=0/1` 分别复测，以及 `NAV_TEST=legacy/custom` 验证原生方向键和改绑。隔离测试不等于真机验证，仍需检查新装、覆盖、送键、模型和重启保持。
+
+## 致谢
+
+- 感谢 [onlyjco（CJIME）](https://github.com/onlyjco/CJIME) 为早期 PE 方案提供 Android 输入环境，让我们得以验证数字选词和键盘布局。
+- 感谢 [Cyletix（CyIME 主项目）](https://github.com/Cyletix/CyIME) 对外部输入方案的支持，让用户可以直接导入 PE 方案包。
+- 感谢 [iyekusaLumin（CyIME 共存增强分支）](https://github.com/iyekusaLumin/CyIME) 在按键转发和方案配置管理方面的适配工作。
+
+[返回墨然码主页](https://github.com/yixiaomoya/mortis-ziranma-huishou) · [完整致谢与许可](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/main/CREDITS.md)
