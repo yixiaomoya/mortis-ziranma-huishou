@@ -1,0 +1,11 @@
+id: io.mortis.flypy.cykeys
+name: 归鹤码 · 按键与配置
+icon: 归
+description: 只为归鹤码·PE 传递大写和功能键，支持粘贴配置页的设置、备份与恢复。不注入额外处理器。
+version: 0.1.7
+type: tool
+activation: multi
+entry: main.lua
+minHostVersion: 1.16.14
+capabilities:
+  rime: true
