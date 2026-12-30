@@ -1,10 +1,10 @@
 # 墨然回首 · 墨然码
 
-**[在线阅读《墨然码·从入门到进阶》](https://yixiaomoya.github.io/mortis-ziranma-huishou/)　｜　[下载 PDF（12 页，约 1.4 MB）](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf)**
+**[在线阅读《墨然码·从入门到进阶》](docs/README.md)　｜　[互动网页版](https://yixiaomoya.github.io/mortis-ziranma-huishou/)　｜　[下载 PDF（12 页，约 1.4 MB）](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf)**
 
 第一次用？切到中文「回首模式」，打 `nh`，看到「你好」高亮就按空格。手册从这个词开始，带你练习补韵、补调、局部改错和分段选词。网页版可以逐步演示，PDF 适合离线阅读和打印。
 
-[安装与检查](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p2) · [连续输入](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p6) · [自然码键位图](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p10) · [按键速查](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p12)
+[安装与检查](docs/README.md#p2) · [连续输入](docs/README.md#p6) · [自然码键位图](docs/README.md#p10) · [按键速查](docs/README.md#p12)
 
 **先打整词声母，候选不够准再回到首字补韵。** 以「计算机」为例，自然码逐字打是 `ji sr ji`。墨然码先输入 `jsj`，看到目标就选；没看到就接着打 `iri`，得到 `jsjiri`。两步之间不用按空格。
 
