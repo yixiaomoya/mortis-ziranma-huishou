@@ -1,6 +1,10 @@
 # 墨然回首 · 墨然码
 
-**方向键修复**：未组码时，四个方向键及其 Shift、Ctrl、Alt 组合交还应用。组码时默认由 Rime 处理候选和光标导航。左右键不再误输 `q`、`s` 或触发顶功。声母定位仍用 `()` 或 `[]`。
+**[在线阅读《墨然码·从入门到进阶》](https://yixiaomoya.github.io/mortis-ziranma-huishou/)　｜　[下载 PDF（12 页，约 1.4 MB）](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf)**
+
+第一次用？切到中文「回首模式」，打 `nh`，看到「你好」高亮就按空格。手册从这个词开始，带你练习补韵、补调、局部改错和分段选词。网页版可以逐步演示，PDF 适合离线阅读和打印。
+
+[安装与检查](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p2) · [连续输入](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p6) · [自然码键位图](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p10) · [按键速查](https://yixiaomoya.github.io/mortis-ziranma-huishou/#p12)
 
 **先打整词声母，候选不够准再回到首字补韵。** 以「计算机」为例，自然码逐字打是 `ji sr ji`。墨然码先输入 `jsj`，看到目标就选；没看到就接着打 `iri`，得到 `jsjiri`。两步之间不用按空格。
 
@@ -66,6 +70,8 @@
 输入 `rgvn!@7fs`，选择「人工」；再输入 `.ig`，选择「智能」。第一段暂存，最后一段确认后才整词上屏。如果开始只打了 `rgv`，用 `rgv!@7fs` 选「人工」后再打 `+n+`，就能给余下的 `v n` 继续补码。学习开启时，可记录已确认的组合。
 
 ## 默认按键
+
+**方向键修复**：未组码时，四个方向键及其 Shift、Ctrl、Alt 组合交还应用。组码时默认由 Rime 处理候选和光标导航。左右键不再误输 `q`、`s` 或触发顶功。声母定位仍用 `()` 或 `[]`。
 
 | 操作 | 按键 |
 |---|---|
