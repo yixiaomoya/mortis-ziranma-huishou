@@ -13,43 +13,28 @@ ROOT = Path(__file__).resolve().parent
 
 def audit(z):
     assert z.testzip() is None
-    files = {NAME+'.schema.yaml', NAME+'_plain.schema.yaml', NAME+'.txt',
-             'lua/'+NAME+'.lua', 'xime.custom.yaml'}
+    files = {NAME+'.schema.yaml', NAME+'.txt',
+             'lua/'+NAME+'.lua', DOCS+'/回音配置.html'}
     files.update(DOCS+'/'+item for item in ('LICENSE', 'SOURCES.md', '手机使用说明.md',
         'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt', 'LICENSE-phrase-pinyin-data.txt',
         'LICENSE-pinyin-data.txt', 'LICENSE-Unicode.txt', 'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt'))
     assert set(z.namelist()) == files and len(files) == len(z.namelist())
-    for f in files - {NAME+'_plain.schema.yaml'}:
+    for f in files:
         assert z.read(f) and z.read(f) == (ROOT/'package'/f).read_bytes(), f
     config = yaml.safe_load(z.read(NAME+'.schema.yaml'))
     assert config['translator']['prism'] == NAME
     assert config['translator']['dictionary'] == 'rime_ice'
-    assert config['menu']['alternative_select_keys'] == '!@#$%'
+    assert config['menu'] == {'page_size':5}
     assert config['engine']['processors'][0] == 'lua_processor@*'+NAME+'*P'
     assert config['engine']['translators'][0] == 'lua_translator@*'+NAME+'*T'
     assert {x['name'] for x in config['switches']} == {'ascii_mode'} | {NAME+'_'+k for k in ('normal','context','manual','private','local')}
-    for suffix in ('','_plain'):
-        obj = yaml.safe_load(z.read(NAME+suffix+'.schema.yaml'))
-        meta = obj['schema']
-        assert meta['schema_id'] == NAME+suffix and meta['input_scheme']=='external'
-        assert meta['name']=='回音码·PE'+('·无注释' if suffix else '')
-        assert meta['version']==config['schema']['version'] and meta['language']=='zh'
-        if suffix:
-            assert obj['__include'] == NAME+'.schema:/' and set(obj)=={'__include','schema'}
-    keyboard = yaml.safe_load(z.read('xime.custom.yaml'))['keyboard']
-    assert set(keyboard)=={'qwerty_mortis_pyjj_pe_hints'}
-    section=keyboard['qwerty_mortis_pyjj_pe_hints']
-    assert section['schemas']==[NAME] and section['geometry']['shift_key'] is True
-    rows=['qwertyuiop','asdfghjkl','zxcvbnm']
-    assert section['layout']['rows']==list(map(list,rows))
-    labels='er:ing ei e en eng iong:ong ch:u sh:i uo:o ou a ai ao an ang uang:iang ian iao in ün:un uai:ueüe uan:üan zh:ü/ui ia:ua iu ie'.split()
-    assert set(section['keys'])==set(''.join(rows))
-    for key, label in zip(''.join(rows), labels, strict=True):
-        k=section['keys'][key]
-        assert k['tap']=={'value':key,'label':key} and k['long_press']['values']==[key,key.upper()]
-        hints=[k[d] for d in ('swipe_up','swipe_down') if d in k]
-        assert [h['label'] for h in hints]==label.split(':')
-        assert all(h['action']=='none' and h['display']=='key' and len(h['label'])<=4 for h in hints)
+    meta=config['schema']
+    assert (meta['schema_id'],meta['name'],meta['language'],meta['input_scheme'])==(NAME,'回音码·PE','zh','external')
+    version=meta['version']
+    for f in ('lua/'+NAME+'.lua',DOCS+'/手机使用说明.md'):
+        assert version in z.read(f).decode('utf8').splitlines()[0].replace('｜',' ').split()
+    page=z.read(DOCS+'/回音配置.html').decode('utf8')
+    assert NAME in page and 'cy_follow' in page and 'backspace_undo' in page
     data=z.read(NAME+'.txt')
     assert sha256(data).hexdigest()=='3e57e9fec8e27e4daece334cae4cdf11d1481e06637c580ac0f7a08fcff39d8a'
     rows, reverse, direct, stats = [], set(), set(), Counter()
@@ -74,7 +59,7 @@ def audit(z):
             '计算机':'jiscji','人工智能':'rrgyvint','回音码':'hvylma','拼音加加':'plyljbjb'}.items():
         for d in forms.split():
             assert (d,word) in readings, (word,d)
-    print('ZIP, schema, keyboard, frozen index PASS',dict(stats))
+    print('ZIP, schema, settings, frozen index PASS',dict(stats))
 
 
 if __name__=='__main__':

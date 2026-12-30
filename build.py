@@ -1,7 +1,7 @@
-"""Build the CJIME archive from the frozen PE package only (Python standard library)."""
+"""Build the CyIME archive from the frozen PE package only (Python standard library)."""
 from pathlib import Path
 import re
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 here = Path(__file__).resolve().parent
 package = here / 'package'
@@ -15,7 +15,7 @@ notices = (
     'LICENSE-pinyin-data.txt', 'LICENSE-phrase-pinyin-data.txt', 'LICENSE-Unicode.txt',
     'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt',
 )
-files = [schema, package / 'xime.custom.yaml', package / f'{name}.txt', module, manual,
+files = [schema, package / f'{name}.txt', module, manual, docs / '回音配置.html',
          *(docs / n for n in notices)]
 for path in files:
     if not path.is_file() or not path.stat().st_size:
@@ -32,27 +32,14 @@ for path in (module, manual):
         if version not in stream.readline().replace('｜', ' ').split():
             raise ValueError(f'{path.name} 标题版本与方案不一致：{version}')
 
-# The new branch has no historical digits IDs. Both schemas route digits.
-plain = f"""__include: {name}.schema:/
-schema:
-  schema_id: {name}_plain
-  name: 回音码·PE·无注释
-  version: '{version}'
-  language: zh
-  input_scheme: external
-  author: [逸筱墨]
-  description: 使用宿主原键盘，共用回音码词表和个人词频。
-"""
-
-# Fix timestamps and file permissions so a clean checkout can reproduce the ZIP.
-from zipfile import ZipInfo
+# Keep reproducible timestamps and permissions for every branch.
 with ZipFile(archive, 'w') as z:
     def put(filename, data):
         info = ZipInfo(filename)
         info.create_system = 3
         info.external_attr = 0o100644 << 16
         z.writestr(info, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+
     for path in files:
         put(path.relative_to(package).as_posix(), path.read_bytes())
-    put(f'{name}_plain.schema.yaml', plain)
 print(archive, archive.stat().st_size)
