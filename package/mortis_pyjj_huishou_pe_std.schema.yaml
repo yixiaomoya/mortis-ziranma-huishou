@@ -1,34 +1,33 @@
 schema:
-  schema_id: mortis_pyjj_huishou_pe
-  name: 回音码·PE
-  version: '0.1.5'
+  schema_id: mortis_pyjj_huishou_pe_std
+  name: 回音码·PE·标准26键
+  version: '0.1.6'
   language: zh
   input_scheme: external
   author: [逸筱墨]
-  description: PE 1–5 补调，点词或空格确认；可选墨然回首通用改键插件。
+  description: CyIME 回音码（拼音加加），末大写定位，! 锁定，@ 分段。
 switches:
   - name: ascii_mode
     reset: 0
     states: [中文, 西文]
   - name: mortis_pyjj_huishou_pe_normal
-    reset: 0
     states: [回首, 普通拼音加加]
   - name: mortis_pyjj_huishou_pe_manual
-    reset: 0
     states: [自动顶屏, 手动确认]
   - name: mortis_pyjj_huishou_pe_private
-    reset: 0
     states: [调频, 暂停学习]
   - name: mortis_pyjj_huishou_pe_context
-    reset: 1
     states: [原始排序, 上下文重排]
   - name: mortis_pyjj_huishou_pe_local
-    reset: 0
     states: [宿主扩词, 仅本地核心]
+  - name: mortis_pyjj_huishou_pe_fuzzy
+    states: [精确音, 模糊音]
+  - name: mortis_pyjj_huishou_pe_second_aux
+    states: [顺补韵母, 二键转辅]
 engine:
-  processors: ['lua_processor@*mortis_pyjj_huishou_pe*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
+  processors: ['lua_processor@*mortis_pyjj_huishou_pe_std*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
-  translators: ['lua_translator@*mortis_pyjj_huishou_pe*T', punct_translator]
+  translators: ['lua_translator@*mortis_pyjj_huishou_pe_std*T', punct_translator]
 speller:
   alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
   initials: abcdefghijklmnopqrstuvwxyz
@@ -73,7 +72,7 @@ speller:
     - abbrev/^([a-z])[a-z]$/$1/
 translator:
   dictionary: rime_ice
-  prism: mortis_pyjj_huishou_pe
+  prism: mortis_pyjj_huishou_pe_std
   user_dict: rime_ice
   enable_user_dict: true
   enable_sentence: true

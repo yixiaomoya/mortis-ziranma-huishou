@@ -7,36 +7,39 @@ from zipfile import ZipFile
 import yaml
 
 NAME = 'mortis_pyjj_huishou_pe'
+ENTRY = NAME+'_std'
 DOCS = 'mortis_pyjj_pe_docs'
 ROOT = Path(__file__).resolve().parent
 
 
 def audit(z):
     assert z.testzip() is None
-    files = {NAME+'.schema.yaml', NAME+'.txt',
-             'lua/'+NAME+'.lua', DOCS+'/回音配置.html'}
+    files = {ENTRY+'.schema.yaml', NAME+'.std.txt',
+             'lua/'+ENTRY+'.lua', DOCS+'/回音配置.html'}
     files.update(DOCS+'/'+item for item in ('LICENSE', 'SOURCES.md', '手机使用说明.md',
         'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt', 'LICENSE-phrase-pinyin-data.txt',
         'LICENSE-pinyin-data.txt', 'LICENSE-Unicode.txt', 'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt'))
     assert set(z.namelist()) == files and len(files) == len(z.namelist())
     for f in files:
         assert z.read(f) and z.read(f) == (ROOT/'package'/f).read_bytes(), f
-    config = yaml.safe_load(z.read(NAME+'.schema.yaml'))
-    assert config['translator']['prism'] == NAME
+    config = yaml.safe_load(z.read(ENTRY+'.schema.yaml'))
+    assert config['translator']['prism'] == ENTRY
     assert config['translator']['dictionary'] == 'rime_ice'
     assert config['menu'] == {'page_size':5}
-    assert config['engine']['processors'][0] == 'lua_processor@*'+NAME+'*P'
-    assert config['engine']['translators'][0] == 'lua_translator@*'+NAME+'*T'
-    assert {x['name'] for x in config['switches']} == {'ascii_mode'} | {NAME+'_'+k for k in ('normal','context','manual','private','local')}
+    assert config['engine']['processors'][0] == 'lua_processor@*'+ENTRY+'*P'
+    assert config['engine']['translators'][0] == 'lua_translator@*'+ENTRY+'*T'
+    assert {x['name'] for x in config['switches']} == {'ascii_mode'} | {NAME+'_'+k for k in ('normal','context','manual','private','local','fuzzy','second_aux')}
+    assert all('reset' not in x for x in config['switches'] if x['name']!='ascii_mode')
+    assert 'Copyright (c) 2023 浩瀚猫' in z.read(DOCS+'/SOURCES.md').decode('utf8')
     meta=config['schema']
-    assert (meta['schema_id'],meta['name'],meta['language'],meta['input_scheme'])==(NAME,'回音码·PE','zh','external')
+    assert (meta['schema_id'],meta['name'],meta['language'],meta['input_scheme'])==(ENTRY,'回音码·PE·标准26键','zh','external')
     version=meta['version']
-    for f in ('lua/'+NAME+'.lua',DOCS+'/手机使用说明.md'):
+    for f in ('lua/'+ENTRY+'.lua',DOCS+'/手机使用说明.md'):
         assert version in z.read(f).decode('utf8').splitlines()[0].replace('｜',' ').split()
     page=z.read(DOCS+'/回音配置.html').decode('utf8')
     assert NAME in page and 'cy_follow' in page and 'backspace_undo' in page
-    data=z.read(NAME+'.txt')
-    assert sha256(data).hexdigest()=='3e57e9fec8e27e4daece334cae4cdf11d1481e06637c580ac0f7a08fcff39d8a'
+    data=z.read(NAME+'.std.txt')
+    assert sha256(data).hexdigest()=='f10a23e52a6ac6578871250c85505d731e9fc796c5dd8b56690fea0702769baa'
     rows, reverse, direct, stats = [], set(), set(), Counter()
     for line in data.decode('utf8').splitlines():
         if line.startswith('!'):
@@ -50,6 +53,7 @@ def audit(z):
         (reverse if kind=='R' else direct).add((d,tones,weight,word))
         stats[kind]+=1
         rows.append(line)
+    assert stats['!A']==28407
     assert rows==sorted(set(rows))
     assert direct=={x for x in reverse if x[0]!=x[0][::2]+x[0][1::2]}
     readings={(d,word) for d,_,_,word in reverse}
@@ -63,6 +67,6 @@ def audit(z):
 
 
 if __name__=='__main__':
-    version=yaml.safe_load((ROOT/'package'/(NAME+'.schema.yaml')).read_bytes())['schema']['version']
+    version=yaml.safe_load((ROOT/'package'/(ENTRY+'.schema.yaml')).read_bytes())['schema']['version']
     with ZipFile(ROOT/f'回音码-PE-{version}.zip') as z:
         audit(z)

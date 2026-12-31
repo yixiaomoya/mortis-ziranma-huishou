@@ -1,5 +1,33 @@
 # 回音码·PE｜来源与许可
 
+## 本版内置自然码辅助码
+
+冻结表新增 28407 行 `!A 字 码`，仅转换 CyIME `cyime_aux_zrm.dict.yaml` 格式，来源 [HowcanoeWang/rime-lua-aux-code](https://github.com/HowcanoeWang/rime-lua-aux-code/tree/f9780033396f8998697c2a004d40bd543c46308b) 的 `aux_code/ZRM_Aux-code_4.3.txt`（copperay/ZRM_Aux-code，沿用 CyIME 排除损坏行的版本）。以下历史索引说明不包含本次新增数据。
+
+```
+MIT License
+
+Copyright (c) 2023 浩瀚猫
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 本分支从逸筱墨的墨然码 PE 0.1.3 本地源码独立派生，沿用其 MIT 代码、许可和冻结表（原始 SHA-256：`1390879d7ecafd231ec417d9a63b0fa2b67812add829ebba5789751737399fce`）。双拼事实键位对照佛振、Ye Zhou 的 [Rime 拼音加加 0.03](https://github.com/rime/rime-double-pinyin/blob/master/double_pinyin_pyjj.schema.yaml)，见随附 GPL v3。未复制上游方案文件或字典。回音码固定两键，舍去不完整的单键 o 和裸 ou 写法，只保留 oo、op；a/e 系以本字母或 o 起始。仅转核心表，不迁移个人数据。
 
 `convert.py` 从旧 R 行逐音节转换：按原声母区分原 Y 的 ing、uai；其余原共键在新布局仍共键。保留原调、权重、!B、!V，展开零声母别名，另补方案名「回音码」「拼音加加」，重新生成并排序 R/D。构建直接使用结果，不需要上游工程。以下是原 PE 和桌面方案的历史溯源；名称、路径、版本与旧键位不代表回音码。

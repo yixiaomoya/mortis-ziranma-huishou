@@ -1,1 +1,1 @@
-f276d949f44acead85695d62bf890f07580e1d4e0d7b9f8d09a867cd1845c3a8  mortis-pyjj-PE-0.1.5.zip
+fe4a62c24b1191b8d7a2dd623e5a6b9c0c3c2f6802b4e425162ea8fc2ebe3f61  mortis-pyjj-PE-0.1.6.zip
