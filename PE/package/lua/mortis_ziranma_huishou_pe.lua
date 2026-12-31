@@ -1,4 +1,4 @@
--- 墨然回首 0.1.10 | 墨提斯·自然码·回首（Mortis·自然码·回首）
+-- 墨然回首 0.1.12 | 墨提斯·自然码·回首（Mortis·自然码·回首）
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 -- Separate history from the desktop scheme.
@@ -547,10 +547,10 @@ end
 local journal=id..'_journal'
 local actions={
   lock='! Tab',segment='@ Shift+Tab',extend='+',prev='( [',next=') ]',first='{',last='}',
-  tone1="'",tone2=';',tone3='/',tone4='.',tone5=',',
+  tone1='1',tone2='2',tone3='3',tone4='4',tone5='5',
   width1='6',width2='7',width3='8',shrink='9',grow='0',
   mode='Ctrl+\\',join='Ctrl+j',pin='Ctrl+;',pagePrev='- PageUp',pageNext='= PageDown',
-  pick1='1',pick2='2',pick3='3',pick4='4',pick5='5',confirm='Space',raw='Enter ~',
+  pick1='Ctrl+1',pick2='Ctrl+2',pick3='Ctrl+3',pick4='Ctrl+4',pick5='Ctrl+5',confirm='Space',raw='Enter ~',
   undo='BackSpace',cancel='Escape',up='Up',down='Down'
 }
 local keys,aux,second_aux={},{},false
@@ -609,6 +609,103 @@ local function managed(schema)
   return {groups=groups,off=off,correction=correction_on}
 end
 local backspace_undo=false
+
+local phone={}
+local schemeTitle='墨然码'
+do
+local actionNames={"lock","segment","extend","prev","next","first","last","tone1","tone2","tone3","tone4","tone5","width1","width2","width3","shrink","grow","mode","join","pin","pagePrev","pageNext","pick1","pick2","pick3","pick4","pick5","confirm","raw","undo","cancel","up","down"}
+local titles={"锁定声母","分段","追加声母","前一位","后一位","取首字","取尾字","一声","二声","三声","四声","轻声","一字","两字","三字","缩小范围","扩大范围","切换模式","合词","固定候选","上页","下页","选一","选二","选三","选四","选五","确认","原码","退格","取消","上候选","下候选"}
+local symbols={"1","2","3","4","5","6","7","8","9","0","!","@","+","'",";","/",".",",","[","]","(",")","-","=","{","}","~","%","#","$","&","*","?","^","<",">",":","|","_","\"","\\","`"}
+-- Wire v1: a single edit, three base-26 letters plus a check letter.
+-- Operation 0 restores the user's imported bindings. Index 0 clears one override.
+local function letter(n) return string.char(97+n%26) end
+local function encode(a,b)
+  local v=a*64+b
+  local x,y,z=math.floor(v/676),math.floor(v/26)%26,v%26
+  return 'mpe'..letter(x)..letter(y)..letter(z)..letter(11+3*x+5*y+7*z)
+end
+
+  local base,edits={},{}
+  local file=rime_api.get_user_data_dir()..'/'..id..'.pe-bindings.txt'
+  local function merge(change)
+    local map,owners={},{}
+    for i,a in ipairs(actionNames) do
+      local value=symbols[change[i]] or base[a] or actions[a]
+      for k in value:gmatch('%S+') do
+        if map[k] then return nil,k..' 冲突：'..owners[k]..' / '..titles[i] end
+        map[k]=a;owners[k]=titles[i]
+      end
+    end
+    return map
+  end
+  function phone.load(initial)
+    base=initial; edits={};phone.blocked=nil
+    local f=io.open(file,'rb')
+    if f then
+      for line in f:lines() do
+        local i,k=line:match('^(%d+) (%d+)%s*$');i,k=tonumber(i),tonumber(k)
+        if not actionNames[i] or not symbols[k] or edits[i] then phone.blocked='配置损坏';break end
+        edits[i]=k
+      end
+      f:close()
+    end
+    local map,err=merge(edits);phone.blocked=phone.blocked or err
+    if not phone.blocked then keys=map end
+  end
+  local function saveEdits(change)
+    local rows={}
+    for i=1,#actionNames do if change[i] then rows[#rows+1]=i..' '..change[i]..'\n' end end
+    local body=table.concat(rows);local tmp=file..'.new'
+    local f=io.open(tmp,'wb');if not f then return false end
+    local written=f:write(body);if not f:close() or not written then return false end
+    f=io.open(tmp,'rb');if not f then return false end
+    local verify=f:read('*a');f:close();if verify~=body then return false end
+    if os.rename(tmp,file) then return true end
+    if package.config:sub(1,1)~='\\' then return false end
+    local old=file..'.previous';os.remove(old)
+    if not os.rename(file,old) then return false end
+    if os.rename(tmp,file) then return true end
+    os.rename(old,file);return false
+  end
+  local function decode(s)
+    if #s~=7 or s:sub(1,3)~='mpe' or not s:match('^%l+$') then return end
+    local v=(s:byte(4)-97)*676+(s:byte(5)-97)*26+s:byte(6)-97
+    local i,k=math.floor(v/64),v%64
+    if encode(i,k)==s and (v==0 or (actionNames[i] and (symbols[k] or k==0))) then return i,k end
+  end
+  local state=id..'_status'
+  function phone.render(ctx,input,seg)
+    if input~=ctx.input then return false end
+    local i,k=decode(input);if not i then return false end
+    local msg=ctx:get_property(state) or ''
+    if msg=='' then
+      msg=schemeTitle..' · '..(i==0 and '撤销全部改键' or titles[i]..' → '..(symbols[k] or '还原'))..' · y 确认 n 取消'
+    end
+    -- Present the instruction in a non-committing partial candidate. Do not
+    -- replace the composition line or rely on optional candidate comments.
+    yield(Candidate(id..'_notice',seg.start,seg._end-1,msg,''));return true
+  end
+  function phone.process(ctx,s,key)
+    local i,k=decode(s);if not i then return false end
+    if (ctx:get_property(state) or '')~='' then ctx:clear();return true end
+    if key=='n' or key=='Escape' or key=='BackSpace' or key=='Space' or key=='Enter' then ctx:clear();return true end
+    if key~='y' then return false end
+    local function finish(msg) ctx:set_property(state,msg..' · 退格退出');ctx:refresh_non_confirmed_composition();return true end
+    if i~=0 and phone.blocked then return finish(phone.blocked..'，请先全部还原') end
+    local nextEdit={}
+    if i~=0 then
+      for a,b in pairs(edits) do nextEdit[a]=b end
+      local name=actionNames[i]
+      if k>0 and k<=10 and (name=='mode' or name=='join' or (k>=6 and name:match('^tone'))) then return finish('不支持该数字') end
+      if k==0 then nextEdit[i]=nil else nextEdit[i]=k end
+    end
+    local map,err=merge(nextEdit);if not map then return finish(err) end
+    local ok,done=pcall(saveEdits,nextEdit);if not ok or not done then return finish('未保存，检查写入权限') end
+    edits=nextEdit;keys=map;phone.blocked=nil;return finish('已应用')
+  end
+  function phone.clear(ctx) if (ctx:get_property(state) or '')~='' then ctx:set_property(state,'') end end
+end
+
 local function configure()
   backspace_undo=false
   local custom,table_aux,second={},{},false
@@ -669,7 +766,23 @@ local function configure()
     end
     return out
   end
-  keys=bind(custom) or bind({});aux,second_aux=table_aux,second
+  -- Only migrate the complete stock pair, never rewrite a user's file.
+  local factory=true
+  for i=1,5 do
+    if custom['pick'..i]~=tostring(i) or custom['tone'..i]~=("';/.,"):sub(i,i) then factory=false end
+  end
+  if factory then for i=1,5 do custom['pick'..i]=nil;custom['tone'..i]=nil end end
+  local resolved=bind(custom)
+  if not resolved then
+    local old={};for a,v in pairs(custom) do old[a]=v end
+    for i=1,5 do
+      old['pick'..i]=old['pick'..i] or tostring(i)
+      old['tone'..i]=old['tone'..i] or ("';/.,"):sub(i,i)
+    end
+    if bind(old) then custom=old;resolved=bind(old) end
+  end
+  if not resolved then custom={};resolved=bind(custom) end
+  keys=resolved;aux,second_aux=table_aux,second;phone.load(custom)
 end
 local shifted={}
 for i=1,21 do shifted[("`1234567890-=[]\\;',./"):sub(i,i)]=('~!@#$%^&*()_+{}|:"<>?'):sub(i,i) end
@@ -1031,6 +1144,7 @@ function M.T.func(input,seg,env)
   if not seg:has_tag('abc') or not input:match('^%l[%l67890]*$') then return end
   local ctx=env.engine.context;local normal=ctx:get_option(mode_key)
   local p=current(ctx)
+  if not p and phone.render(ctx,input,seg) then return end
   if p then
     if input~=p.s then return end
     if p.segment then segments(p,seg,env);return end
@@ -1076,6 +1190,7 @@ local function tapped(ctx)
   local segments=ctx.composition:toSegmentation()
   if segments.size<2 then return end
   local c=segments:get_at(0):get_selected_candidate()
+  if c and c.type==id..'_notice' then ctx:clear();return end
   if c and c.type==id..'_part' then choose(ctx,c,true) end
 end
 function M.P.init(env)
@@ -1085,7 +1200,7 @@ function M.P.init(env)
   env.sel=ctx.select_notifier:connect(tapped)
   env.edit=ctx.update_notifier:connect(function(c)
     local h=c:get_property(journal) or ''
-    if c.input=='' then reset(c);c:set_property(raw_tones,'')
+    if c.input=='' then phone.clear(c);reset(c);c:set_property(raw_tones,'')
     elseif h~='' and h:match('^([^:]+):')~=c.input then
       -- Native Delete changed the backing spelling, unlike a caret move.
       -- Do not resurrect obsolete slot edits if the same letters are retyped.
@@ -1186,7 +1301,9 @@ function M.P.func(key,env)
   if key:release() or env.forwarding then return 2 end
   local ctx=env.engine.context;local s=ctx.input
   if key:super() or ctx:get_option('ascii_mode') then forget(ctx);return 2 end
-  local k=symbol(key);local act=keys[k];local normal=ctx:get_option(mode_key)
+  local k=symbol(key)
+  if k and #s==7 and not current(ctx) and phone.process(ctx,s,k) then return 1 end
+  local act=keys[k];local normal=ctx:get_option(mode_key)
   local code=key.keycode
   if code>=65360 and code<=65367 then
     -- Do not let selector consume application shortcuts or placeholder rows.

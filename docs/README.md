@@ -1,8 +1,8 @@
 # 墨然码 · 从入门到进阶
 
-**[互动网页版](https://yixiaomoya.github.io/mortis-ziranma-huishou/) ｜ [下载 PDF](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf) ｜ [返回项目首页](../README.md)**
+**[互动网页版](https://yixiaomoya.github.io/mortis-ziranma-huishou/) ｜ [旧版 PDF](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf) ｜ [返回项目首页](../README.md)**
 
-适用：PC 0.1.26 · PE 0.1.10。以下是可在 GitHub 直接阅读的静态版，互动演示请打开网页版。
+适用：PC 0.1.26 · PE 0.1.12。以下是可在 GitHub 直接阅读的静态版，互动演示请打开网页版。
 
 [01 第一课 · 你好](#p1) · [02 安装与模式检查](#p2) · [03 回头补韵](#p3) · [04 单字和声调](#p4) · [05 锁定与改错](#p5) · [06 顶屏与原码](#p6) · [07 分段与追加](#p7) · [08 学习、固定与造词](#p8) · [09 辅助码和纠错](#p9) · [10 自然码键位图](#p10) · [11 整句练习与自测](#p11) · [12 按键小抄与排查](#p12)
 
@@ -10,13 +10,13 @@
 
 ## 01　从「你好」开始
 
-<p>先学会把一个词打出来。候选里有你要的词，就可以停手了。</p>
+<p><strong>手机用 1–5 补调，点词确认。</strong> 下文标点补调、数字选号均为 PC 示例。<a href="#p2">手机安装与改键</a></p>
 <div><div><code>n h</code> → <kbd>空格</kbd> → <b>你好</b></div><br><span>只在「你好」高亮时按空格。两个字母要连着打，中间不按空格。</span></div>
 <div><p><b>1．</b>打开记事本或手机便签，切到墨然回首的<strong>中文、回首模式</strong>。还没装？先看 <a href="#p2">第 2 页</a>，装好再回来。</p></div>
 <div><div><b>2．</b>依次按 <kbd>n</kbd> <kbd>h</kbd>，分别取「你 nǐ」「好 hǎo」开头的音。先看候选栏：<div><div>〔nh〕 · 声母</div><span><b>1</b> 你好</span>　<span><b>2</b> 南海</span>　<span><b>3</b> 南湖</span>　<span><b>4</b> 女孩</span>　<span><b>5</b> 囊</span>　</div></div></div>
-<div><p><b>3．</b>高亮的是「你好」就按空格；在别的位置就按它前面的数字，手机也可直接点词。看到正文留下「你好」、编码栏清空，就成功了。这叫<strong>上屏</strong>。</p></div>
+<div><p><b>3．</b>高亮的是「你好」就按空格；电脑可按编号，手机直接点词。看到正文留下「你好」、编码栏清空，就成功了。这叫<strong>上屏</strong>。</p></div>
 <div><b>再打一遍，换个目标</b><p>重打 <code>nh</code>，这次找「南海」。上例按 <kbd>2</kbd>，你的屏幕按实际编号。没看到「你好」？从 <code>nh</code> 继续打 <code>ik</code>，再选词。</p></div>
-<p>全书用默认键位。文中候选取自干净环境的试打示例，顺序会随词频和设备变化。箭头表示下一步，〔〕和〈〉是提示，不用敲。每个新练习都从空白编码栏开始。</p>
+<p>下文以 PC 默认键为例；手机仅用数字 1–5 补调，直接点词。文中候选取自干净环境的试打示例，顺序会随词频和设备变化。箭头表示下一步，〔〕和〈〉是提示，不用敲。每个新练习都从空白编码栏开始。</p>
 
 
 <a name="p2"></a>
@@ -38,8 +38,9 @@
     - schema: mortis_ziranma_huishou_vertical</pre></div></div>
 <div><p><b>4．</b>在小狼毫菜单选「重新部署」。完成后按 <kbd>F4</kbd>，选择「墨然回首·横排」或「墨然回首·竖排」。两者只是候选排列不同，共用词频和输入模式。</p></div>
 <h3>手机　｜　Android · CyIME 官方版</h3>
-<p>在 <a href="https://github.com/Cyletix/CyIME">CyIME 主项目（官方版）</a>中确认雾凇拼音可用。用过旧版墨然增强的，先恢复旧插件修改的补丁并停用旧增强。打开 <a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.10">PE 0.1.10 发布页 ↗</a>，把 <span>mortis-ziranma-huishou-PE-0.1.10.zip</span> 整包作为方案导入，重新部署，选中文 26 键「墨然回首·PE」。只有这一个入口。</p>
-<p>直接导入方案 ZIP 即可，无需插件，也无需改版或分支版 CyIME。手机的数字、大小写和符号是否作为按键传入，取决于宿主和键盘。</p>
+<div class="panel"><strong>墨然回首 · Android 手机下载</strong><p>原版 CyIME 1.16.14，中文 26 键。按习惯选一个 ZIP 导入并部署，无需更换键盘。</p><table><tr><th>方案 / 键位</th><th>下载</th><th>还行</th><th>计算机</th></tr><tr><td>墨然码 · 自然码</td><td><a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.12/mortis-ziranma-huishou-PE-0.1.12.zip">0.1.12 ZIP</a></td><td><code>hxly</code></td><td><code>jsjiri</code></td></tr><tr><td>归鹤码 · 小鹤双拼</td><td><a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.8/mortis-flypy-PE-0.1.8.zip">0.1.8 ZIP</a></td><td><code>hxdk</code></td><td><code>jsjiri</code></td></tr><tr><td>回音码 · 拼音加加</td><td><a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.5/mortis-pyjj-PE-0.1.5.zip">0.1.5 ZIP</a></td><td><code>hxsq</code></td><td><code>jsjici</code></td></tr><tr><td>循道码 · 首道双拼</td><td><a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.6/mortis-xundao-PE-0.1.6.zip">0.1.6 ZIP</a></td><td><code>hxlg</code></td><td><code>jsjiti</code></td></tr></table><p><a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.12/mortis-pe-config-0.1.13.xipk">通用改键插件 0.1.13（可选）</a> · 安装一次。选择功能和新键，生成七位码，在目标方案逐键输入，核对名称后按 y 确认、n 取消，各自保存。</p></div>
+<p>在 <a href="https://github.com/Cyletix/CyIME">CyIME 主项目（官方版）</a>中确认雾凇拼音可用。用过旧版墨然增强的，先恢复旧插件修改的补丁并停用旧增强。打开 <a href="https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.12">PE 0.1.12 发布页 ↗</a>，把 <span>mortis-ziranma-huishou-PE-0.1.12.zip</span> 整包作为方案导入，重新部署，选中文 26 键「墨然回首·PE」。只有这一个入口。</p>
+<p>PE 主键盘用 1、2、3、4、5 表示一、二、三、四、轻声，点词或空格确认。试 bu3 找「补」。分段用 6–0，输入人工智能第二段用 4ig（自然码）。</p>
 <div><b>装好后检查</b><p>打 <code>jsj</code> 找「计算机」，再补 <code>iri</code>。若当前是「普通自然码双拼」，先取消组码，在方案选项切回「回首模式」，或用 <kbd>Ctrl+\</kbd> 切换。然后回到<a href="#p1">第 1 页</a>。</p></div>
 
 <a name="p3"></a>
@@ -65,12 +66,12 @@
 <p>先按 <code>b</code>，再按半角 <code>!</code> 告诉输入法：这个词只有一个字。接着补读音。</p>
 <table><tr><th>这一步按</th><th>累计输入</th><th>观察候选或编码栏</th></tr><tr><td><kbd>b</kbd>　<kbd>!</kbd></td><td><code>b!</code></td><td>出现「锁1字」，接下来只找一个字。</td></tr><tr><td><kbd>u</kbd></td><td><code>b!u</code></td><td>读 bu 的字，例如「不、部、布、步、补」。</td></tr><tr><td><kbd>/</kbd></td><td><code>b!u/</code></td><td>只看三声 bǔ，例如「补、捕、哺」。选「补」。</td></tr></table>
 <p>如果已经看到「补」，不必补调。锁定后也能先补调再补韵，<code>b!/u</code> 和 <code>b!u/</code> 找到的是同一组字。电脑上可用 <kbd>Tab</kbd> 代替 <kbd>!</kbd>。</p>
-<h3>五个半角标点，分别代表五种调</h3>
+<h3>电脑用五个标点，手机用 1–5</h3>
 <table><tr><th>一声　ā</th><th>二声　á</th><th>三声　ǎ</th><th>四声　à</th><th>轻声　a</th></tr><tr><td>'<br><span>单引号</span></td><td>;<br><span>分号</span></td><td>/<br><span>斜杠</span></td><td>.<br><span>句点</span></td><td>,<br><span>逗号</span></td></tr></table>
 <h3>同一串 dzai，试着打出两个词</h3>
 <p>「打字」和「大字」的声母都是 <code>dz</code>，韵母都是 <code>ai</code>（这里是 a 和 i 两键）。第一次先打 <code>dzai</code>，不选词，接着用下面一行；第二次从头试另一行。</p>
 <div><div><b>打字　dǎ zì</b><p><code>dzai/.</code></p>先用 <strong>/</strong> 筛「打」，再用 <strong>.</strong> 补「字」。</div><div><b>大字　dà zì</b><p><code>dzai..</code></p>两字都是四声，连按两次句点。</div></div>
-<p>未锁定时，补完韵母再按字序补调。编码栏中的 3、4 是调值提示，<strong>不用按数字</strong>。要打真正的逗号、句号，先把词选进正文，再按标点。</p>
+<p>未锁定时，补完韵母再按字序补调。PC 不按数字；手机试 <code>dzai34</code> 和 <code>dzai44</code>。要打真正的逗号、句号，先把词选进正文，再按标点。</p>
 <div><b>换一组自己试</b><p>「还行」和「海星」都打 <code>hxly</code>。接 <code>;;</code> 找 hái xíng；接 <code>/'</code> 找 hǎi xīng。想练轻声，试 <code>hlke/,</code> 找「好了」。</p></div>
 
 <a name="p5"></a>
@@ -188,7 +189,7 @@
 <table><tr><th>想做什么</th><th>默认按键</th><th>用在哪里</th></tr><tr><td>选中文</td><td>空格　/　1–5　/　点词</td><td>确认高亮或选当前页对应项</td></tr><tr><td>换候选、翻页</td><td>↑ ↓　/　<code>-</code> <code>=</code></td><td>上一页、下一页也可用 PageUp、PageDown</td></tr><tr><td>取消、删一键</td><td>Esc　/　退格</td><td>定位后退格只优先改当前字</td></tr><tr><td>直接输出编码</td><td>回车　/　<code>~</code></td><td>中文组码时，不提交候选中文</td></tr><tr><td>锁定字数</td><td><code>!</code>　/　Tab</td><td>打完声母后锁；也可把末声母大写</td></tr><tr><td>移动补码位置</td><td><code>[</code> 前　<code>]</code> 后</td><td>等效于 <code>(</code> 前、<code>)</code> 后，首尾循环</td></tr><tr><td>取首字、尾字</td><td><code>{</code> 首　<code>}</code> 尾</td><td>高亮目标词，先不要确认</td></tr><tr><td>一二三四轻</td><td><code>'</code>　<code>;</code>　<code>/</code>　<code>.</code>　<code>,</code></td><td>半角标点，按调序一一对应</td></tr><tr><td>进入、退出分段</td><td><code>@</code>　/　Shift+Tab</td><td>分段中 <code>+</code> 开关追加声母</td></tr><tr><td>调整分段范围</td><td><code>6 7 8</code>　/　<code>9 0</code></td><td>一、二、三字　/　缩小、扩大</td></tr><tr><td>固定、合并</td><td><code>Ctrl+;</code>　/　<code>Ctrl+j</code></td><td>前者高亮时按，后者确认两词后空码按</td></tr><tr><td>切换输入顺序</td><td><code>Ctrl+\</code></td><td>回首 ⇄ 普通自然码，不是中英切换</td></tr></table>
 <h3>旧版用户最容易遇到的三件事</h3>
 <p><strong>按 L 没锁字，数字也不补调。</strong> 新版 L、QWERT 都按字母处理。改用 <code>!</code> 锁定、半角标点补调。数字 6–0 只在分段中用来调整范围。</p>
-<p><strong>手机打出的是符号或数字。</strong> 先切到中文 26 键，在组码中试 <code>b!u/</code>。选号优先试主键盘数字行，而非独立面板。若键盘直接插入文本，方案无法接收该按键；先点词，再考虑改绑。</p>
+<p><strong>手机打出的是符号或数字。</strong> 先切到中文 26 键，用主键盘数字试 <code>bu3</code>，点词确认，不用独立数字面板。若键盘直接插入文本，方案无法接收该按键；先点词，再考虑改绑。</p>
 <p><strong>接着打，下一个词却没开始。</strong> 试 <code>jsJiri</code>，检查是否锁三字、焦点是否在末位、有无高亮词。再看「手动确认」、分段、第二韵母转辅助码是否开启。先用空格确认也行。</p>
 <div><b>换机前先备份</b><p>个人设置、造词、固定与词频分别以 <span>.settings.txt、.words.txt、.pins.txt、.count-字母.txt</span> 结尾。文件是本地明文，不要公开分享。两端各自保存，不会自动同步。</p></div>
-<p>方案作者：逸筱墨　·　<a href="https://github.com/yixiaomoya/mortis-ziranma-huishou">项目与许可 ↗</a>　·　按 PC 0.1.26、PE 0.1.10 默认规则编写。示意以 Rime 隔离试打为依据，不代表 Android 真机的手势、界面或固定排名。</p>
+<p>方案作者：逸筱墨　·　<a href="https://github.com/yixiaomoya/mortis-ziranma-huishou">项目与许可 ↗</a>　·　按 PC 0.1.26、PE 0.1.12 默认规则编写。示意以 Rime 隔离试打为依据，不代表 Android 真机的手势、界面或固定排名。</p>

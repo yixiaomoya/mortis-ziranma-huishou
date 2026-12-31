@@ -1,11 +1,11 @@
 schema:
   schema_id: mortis_ziranma_huishou_pe
   name: 墨然回首·PE
-  version: '0.1.10'
+  version: '0.1.12'
   language: zh
   input_scheme: external
   author: [逸筱墨]
-  description: CyIME 墨然码，末大写定位，! 锁定，@ 分段。
+  description: PE 1–5 补调，点词或空格确认；可选墨然回首通用改键插件。
 switches:
   - name: ascii_mode
     reset: 0

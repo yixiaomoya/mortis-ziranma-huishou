@@ -1,0 +1,9 @@
+id: io.mortis.ziranma.peconfig
+name: 墨然回首 · 通用改键
+icon: 墨
+description: 适用墨然 0.1.12、归鹤 0.1.8、回音 0.1.5、循道 0.1.6。设置只存草稿，生成后在目标方案中逐键输入并确认。
+version: 0.1.13
+type: tool
+activation: multi
+entry: main.lua
+minHostVersion: 1.16.14
