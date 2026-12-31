@@ -1,5 +1,33 @@
 # 循道码｜来源和许可
 
+## 本版内置自然码辅助码
+
+冻结表新增 28407 行 `!A 字 码`，仅转换 CyIME `cyime_aux_zrm.dict.yaml` 格式，来源 [HowcanoeWang/rime-lua-aux-code](https://github.com/HowcanoeWang/rime-lua-aux-code/tree/f9780033396f8998697c2a004d40bd543c46308b) 的 `aux_code/ZRM_Aux-code_4.3.txt`（copperay/ZRM_Aux-code，沿用 CyIME 排除损坏行的版本）。以下历史索引说明不包含本次新增数据。
+
+```
+MIT License
+
+Copyright (c) 2023 浩瀚猫
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 基于逸筱墨的墨然码 PE 0.1.3 本地版（主项目 [墨然回首](https://github.com/yixiaomoya/mortis-ziranma-huishou)），保留原项目及数据许可。首道键位依据[官网](https://shoudaoshuangpin.github.io/)和[作者提交的方案表](https://github.com/boomker/fcitx5-android/blob/main/samples/user-config/shuangpin/shoudao.ini)，未打包其程序、辅助码、词库或图像。
 
 原 PE 冻结表 SHA-256：`1390879d7ecafd231ec417d9a63b0fa2b67812add829ebba5789751737399fce`。一次性执行 `python convert.py <原PE冻结表路径>`：取 R 行逐音节转码，分离 ia/ua 和 üe/ue，重建回首及逐字索引，保留调值、权重、相邻字统计和动词标记，手工补入首道、首道双拼、循道码，以及鞥（ēng）、扽（dèn）。常规构建只读本项目 package。不能直接迁移原方案个人文件。
