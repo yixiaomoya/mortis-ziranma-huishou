@@ -34,6 +34,7 @@ if os.getenv('NAV_TEST')=='legacy':
     settings.write_text('key up Up\nkey down Down\nkey confirm Space Enter\n',encoding='utf8')
 if os.getenv('NAV_TEST')=='custom':
     settings.write_text('key up %\nkey down & Ctrl+Down\n',encoding='utf8')
+(test/'option_probe.schema.yaml').write_text('schema: {schema_id: option_probe, name: Probe, version: "1"}\nengine: {processors: [speller], segmentors: [abc_segmentor], translators: []}\n',encoding='utf8')
 os.chdir(test)
 r=c.CDLL(str(os.getenv('RIME_DLL',r'C:\Program Files\Rime\weasel-0.18.0\rime.dll')))
 S=c.c_char_p;I=c.c_int;V=c.c_void_p
@@ -294,7 +295,7 @@ def navigation_regression(entry):
     key('jsj!ir');press(left);assert key('i',clear=False)[1]=='ji sr ji 锁3字'
     key('jsj!iri');press(left);assert key('[\b',clear=False)[1]=='ji s ji 锁3字'
     key('rgvn!@7fs');press(left);assert key('1',clear=False)[1].startswith('人工')
-    for seq in ('b!q','x'*40):
+    for seq in ('b!q',):
         key(seq);before=view(raw=True)
         for code in (up,down):press(code,0,False)
         assert view(raw=True)==before
@@ -307,6 +308,112 @@ def navigation_regression(entry):
     finally:r.RimeDestroySession(other)
     print(entry,'native cursor / empty and modified arrows / lock / segment / sessions PASS',os.getenv('NAV_TEST'))
 
+
+def option_regression(entry):
+    names=('normal','manual','private','context','local','fuzzy','second_aux')
+    def state(session):return tuple(bool(r.RimeGetOption(session,(name+'_'+k).encode())) for k in names)
+    def select(word,by_tap=False):
+        for _ in range(50):
+            page=view()[1]
+            if word in page:
+                i=page.index(word)
+                return tap(i) if by_tap else key(str(i+1),clear=False)[0]
+            if not page or key('=',clear=False)[2]==page:break
+        raise AssertionError((word,view(raw=True)))
+    assert state(sid)==(False,False,True,True,False,False,False),state(sid)
+    expected=(True,True,True,False,True,True,True)
+    for k,on in zip(names,expected):option(k,on)
+    assert r.RimeSelectSchema(sid,b'option_probe') and state(sid) is not None
+    schema=c.create_string_buffer(128)
+    assert r.RimeGetCurrentSchema(sid,schema,len(schema)) and schema.value==b'option_probe'
+    assert r.RimeSelectSchema(sid,entry.encode()) and state(sid)==expected,state(sid)
+    other=V(r.RimeCreateSession());assert other.value
+    try:
+        assert r.RimeSelectSchema(other,entries[-1].encode()) and state(other)==expected,state(other)
+        option('context',True);option('normal',False);option('manual',False);option('local',False)
+        assert state(other)==state(sid)
+    finally:r.RimeDestroySession(other)
+    assert key('jsj!iyu]rvc]imj ')[0]=='计算机'
+    assert key('rgvn!@7fpd]shh1.iov]gsb ')[0]=='人工智能'
+    option('second_aux',False)
+    for normal in (True,False):
+        option('normal',normal)
+        for seq in ('jsj!YU','jsj!iYU]rVC]iMJ','jsj!:yu:]VC]MJ','jsj!YQ\bU'):
+            assert '计算机' in key(seq)[2],(seq,view(raw=True))
+        assert '计算机' not in key('jsj!YQ')[2]
+        assert key('jsj!:yu:\r')[0]=='jsjyu'
+        assert '中国' not in key('zg!s/KA]oKY')[2]  # 中 also has a fourth-tone reading
+        assert '中国' in key("zg!s'KA]oKY")[2],view(raw=True)
+        option('fuzzy',False);assert '中国' not in view()[1],view(raw=True)
+        option('fuzzy',True);assert '中国' in view()[1],view(raw=True)
+        assert key('\r',clear=False)[0]=="zgs'KAoKY"
+        key('zg!so');assert select('中国')=='中国'
+        key('zgnh!@7sKA]oKY');assert select('中国',True)==''
+        key('iRE]kNZ',clear=False);assert select('你好',True)=='中国你好'
+        key('rgzn!@7fPD]sHH');assert select('人工')==''
+        key('.i:ov:]gSB',clear=False);assert select('智能')=='人工智能'
+        key('rgzn!@7fs1.iOV]gSB');option('fuzzy',False)
+        assert view()[0].startswith('人工') and '智能' not in view()[1],view(raw=True)
+        option('fuzzy',True);assert select('智能')=='人工智能'
+    option('normal',False);option('fuzzy',False)
+    assert r.RimeSelectSchema(sid,b'option_probe') and r.RimeSelectSchema(sid,entry.encode())
+    assert state(sid)==(False,False,True,True,False,False,False),state(sid)
+    assert '中国' not in key('zg!sKA]oKY')[2]
+    assert not settings.exists()
+    print(entry,'option round trip / built-in shape / fuzzy lock + segments / native tap PASS',flush=True)
+
+def stream_regression():
+    option('normal',False);option('private',True);option('fuzzy',False)
+    for raw in ('j'*6, 'jsj'+'abcdefghijklmnopqrstuvwxyz'*10, 'x'*257):
+        for i,ch in enumerate(raw):
+            text,pre,page=key(ch,clear=i==0)
+            assert not text and page and all(page),(i,pre,page)
+        if len(raw)>32:
+            assert view(raw=True)[0]==raw,(raw,view(raw=True))
+            prefix=page[0];tail=raw[len(prefix):]
+            assert key('1',clear=False)[0]==prefix
+            assert key('\r',clear=False)[0]==tail
+            page=key(raw)[2];assert tap(0)==page[0],view(raw=True)
+            assert key('\r',clear=False)[0]==tail
+            assert key(raw+'\b\r')[0]==raw[:-1]
+    print('Continuous initials to 263 keys / native tap / tail preservation PASS')
+
+def entry_integration(entry):
+    from itertools import permutations
+    def switch():
+        r.RimeClearComposition(sid)
+        assert r.RimeSelectSchema(sid,b'option_probe') and r.RimeSelectSchema(sid,entry.encode())
+    for normal in (False,True):
+        option('normal',normal)
+        for order in permutations(('u','/','YB')):
+            seq='b!'+''.join(order)
+            assert key(seq)==('','bu3YB 锁1字',['补']),(seq,view(raw=True))
+            assert key(seq+'\b\r')[0]=='b'+''.join(order)[:-1]
+        for seq in ('bu/YB','bu/:yb:','b!uYb/','b!u/Yb','b!Y/uB','b!u:YB:/'):
+            assert key(seq)==('','bu3YB 锁1字',['补']),(seq,view(raw=True))
+        assert '补' not in key('bu/YQ')[2]
+        assert key('bu/YB\r')[0]=='bu/YB'
+        assert '计算机' in key("jsj!i.YU]r.VC]i'MJ")[2]
+        assert '计算机' in key(('jisrji' if normal else 'jsjiri')+"..'MJ")[2]
+        assert key("rgvn!@7f;PD]s'HH1i.OV]g;SB ")[0]=='人工智能'
+    option('normal',False)
+    option('fuzzy',True)
+    for seq in ('zgso','zg!so','zgnh!@7so'):
+        page=key(seq)[2];assert '中国' in page,(seq,page);print(seq,page)
+    option('fuzzy',False)
+    for size in (4,5,6,7,16):
+        raw='j'*size
+        page=key(raw+'!@6i.YU')[2];assert '计' in page,page
+        for i in range(size):
+            if i:page=key('6i.YU',clear=False)[2]
+            assert '计' in page,(i,page)
+            text=key(str(page.index('计')+1),clear=False)[0]
+        assert text=='计'*size,(size,text)
+        assert text in key(raw)[2],(size,view())
+        assert text in key(raw+'!')[2],(size,view())
+        switch();assert text in key(raw)[2],(size,view())
+    print('PC / light fuzzy ranking / tone + auxiliary permutations / personal initials PASS')
+
 def verify(entry):
     r.RimeClearComposition(sid)
     assert r.RimeSelectSchema(sid,entry.encode()),entry
@@ -315,6 +422,7 @@ def verify(entry):
         navigation_regression(entry);return
     if undo_mode:
         slot_regression();return
+    if not any(os.getenv(k) for k in ('CUSTOM_TEST','HOST_TEST','RULE_TEST','FOLLOW_TEST')):option_regression(entry)
     literal_regression()
     if not any(os.getenv(k) for k in ('CUSTOM_TEST','HOST_TEST','RULE_TEST','FOLLOW_TEST')):slot_regression()
     if not any(os.getenv(k) for k in ('CUSTOM_TEST','HOST_TEST','RULE_TEST','FOLLOW_TEST')):locked_auto_regression()
@@ -335,6 +443,10 @@ def verify(entry):
                 if nxt==page:break
                 page=nxt
             assert found,(seq,page)
+        for seq in ('vn!i]fSB','vn!]fSB','rgvn!@7fs1.i]fSB'):
+            assert '智能' in key(seq)[2],(seq,view(raw=True))
+        option('fuzzy',False);assert '智能' not in view()[1]
+        option('fuzzy',True)
         print(entry,'fuzzy / correction PASS');return
     if os.getenv('CUSTOM_TEST'):
         for code,mask in [(106,5),(65477,8),(65478,0)]:
@@ -344,6 +456,7 @@ def verify(entry):
         assert key('JsJ')==key('jsj!')
         for seq in ('jsj%YJ','jsj%ZS','jsj%iyj','jsj!iYJ]rSZ]iMJ','jsj%]SZ','jsj%]rsz'):
             result=key(seq); assert '计算机' in result[2],(seq,result)
+        assert '计算机' not in key('jsj!YU')[2]
         assert key('jsj%iyj')[1].startswith('jiYJ s j')
         assert key('jsj!i]r]imj\r')==('jsjirimj','',[])
         assert key('jsj!i]r]iMJ\r')==('jsjiriMJ','',[])
@@ -460,6 +573,7 @@ try:
         assert '中国你好' in (test/(name+'.words.txt')).read_text('utf8')
         second=key('nh')[2][1];assert key('nh_\x02')[2][0]==second
         assert key('nh\x02')[2][0]=='你好'
+        entry_integration(entries[0]);stream_regression()
         print('learning / context / join / pin PASS')
 finally:
     r.RimeDestroySession(sid);r.RimeFinalize()

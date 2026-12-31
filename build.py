@@ -89,6 +89,10 @@ for pair,n in sorted(counts.items()):
         score=math.log1p(1000*n/(totals[pair[0]]+1000))
         model.append(f'!B {pair} {round(100*score)}')
 model.extend('!V '+w for w in sorted(verbs) if w in freq)
+# Bundle ZRM shape keys as non-candidate metadata (see package/SOURCES.md).
+for row in (here/'zrm_aux.txt').read_text('utf8').splitlines():
+    if not re.fullmatch(r'.\t[a-z]{2}',row):raise ValueError('Invalid auxiliary row: '+row)
+    model.append('!A '+row.replace('\t',' '))
 (out/'mortis_ziranma_huishou.lex').write_text('\n'.join(sorted(rows)+model)+'\n','utf8',newline='\n')
 print('model rows:',len(model))
 print(len(freq),len(rows),fin)

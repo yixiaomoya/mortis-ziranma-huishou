@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_ziranma_huishou
   name: 墨然回首·横排
-  version: '0.1.26'
+  version: '0.1.27'
   description: 墨提斯·自然码·回首（Mortis·自然码·回首）
   icon: icons/mortis_mo.ico
 switches:
@@ -9,19 +9,19 @@ switches:
     reset: 0
     states: [ 中文, 西文 ]
   - name: mortis_ziranma_huishou_manual
-    reset: 0
     states: [ 自动顶屏, 手动确认 ]
   - name: mortis_ziranma_huishou_private
-    reset: 0
     states: [ 调频, 暂停学习 ]
   - name: mortis_ziranma_huishou_normal
     states: [ 回首模式, 普通自然码双拼 ]
   - name: mortis_ziranma_huishou_context
-    reset: 1
     states: [ 原始排序, 上下文重排 ]
   - name: mortis_ziranma_huishou_local
-    reset: 0
     states: [ 宿主扩词, 仅本地核心 ]
+  - name: mortis_ziranma_huishou_fuzzy
+    states: [精确音, 模糊音]
+  - name: mortis_ziranma_huishou_second_aux
+    states: [顺补韵母, 二键转辅]
 engine:
   processors: [ 'lua_processor@*mortis_ziranma_huishou*P', ascii_composer, speller, selector, navigator, punctuator, express_editor ]
   segmentors: [ ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor ]

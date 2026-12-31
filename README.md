@@ -2,11 +2,34 @@
 
 **墨然码 QQ 群：`1017940721`**
 
-## 先选设备，再跟打
+## 下载与安装
+
+**先打声母，再按字补韵。** 自然码输入 `jsj`，没看到「计算机」就继续打 `iri`。本次更新支持记忆开关、锁字和分段联合筛选、长声母串选前段后保留尾串。
+
+| 平台与键位 | 下载 | 试打「计算机」 / 改键码 | 说明 |
+|---|---|---|---|
+| Windows · 自然码 | [墨然码 PC 0.1.27](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.27/mortis-ziranma-huishou-0.1.27.zip) | `jsjiri` | [使用说明](package/README.md) |
+| CyIME · 自然码 | [墨然码 PE 0.1.13](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.13/mortis-ziranma-huishou-PE-0.1.13.zip) | `jsjiri` | [使用说明](PE/README.md) |
+| CyIME · 小鹤双拼 | [归鹤码 PE 0.1.10](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.10/mortis-flypy-PE-0.1.10.zip) | `jsjiri` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) |
+| CyIME · 拼音加加 | [回音码 PE 0.1.6](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.6/mortis-pyjj-PE-0.1.6.zip) | `jsjici` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) |
+| CyIME · 首道双拼 | [循道码 PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.7/mortis-xundao-PE-0.1.7.zip) | `jsjiti` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) |
+| Windows · 全拼 | [全复码 PC 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pc-v0.1.4/mortis-quanfu-PC-0.1.4.zip) | `jsj ⇥ i ⇥ uan ⇥ i` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) |
+| CJIME V2.8 · 全拼 | [全复码 PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pe-v0.1.3/mortis-quanfu-PE-0.1.3.zip) | `jsjLiLuanLi` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) |
+| CyIME · 四套双拼共用 | [通用改键 0.1.14](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.13/mortis-pe-config-0.1.14.xipk) | `mpeadou` | [使用说明](PE/通用改键/README.md) |
+
+**安卓双拼升级**：备份个人文件，确认 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 内置雾凇可用，导入一个完整 ZIP，部署后切换到带 **标准26键** 的入口，停用旧入口。不需要另装兼容版，也不要清空应用数据。原方案个人数据前缀保留，早期「回首码」与「循道码」的前缀不同。
+
+**数字键与上一版不同**：默认 `1–5` 选号，`b!u/` 找「补」。要继续用数字补调，在中文空码逐键打 `mpetone`，显示「启用」后按 `y`，退格退出，再试 `bu3`。若提示「恢复原键位」，按 `n` 即可保持数字补调。若只见普通中文候选，先核对入口和部署，不要盲按 `y`。
+
+**插件可选**：四套双拼只安装一次通用改键，原 ID 更新。新增 Rime 权限用于手动检查入口与登记按键；设置页生成七字母码后仍需在目标方案确认。全复码不使用此插件。
+
+**电脑**：[小狼毫安装步骤](#windows-安装)。全复码示例中 ⇥ 代表 Tab。下载 [Releases](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases) 附件而非 Source code，可用同页 `SHA256SUMS.txt` 校验。已做隔离测试，Android 真机升级及触屏待验证。
+
+## 跟打手册（按编写版本保留）
 
 | 设备 | 在线阅读 | 互动跟打 | 下载手册 |
 |---|---|---|---|
-| 安卓手机 · CyIME · 0.1.12 | [PE端使用手册](docs/PE端使用手册.md) | [手机教程](https://yixiaomoya.github.io/mortis-ziranma-huishou/PE端使用手册.html) · [通用改键](docs/PE端使用手册.md#p13) | [手机 PDF · 13 页](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/PE端使用手册.pdf) |
+| 安卓手机 · CyIME · 数字补调练习 · 0.1.12 | [PE端使用手册](docs/PE端使用手册.md) | [手机教程](https://yixiaomoya.github.io/mortis-ziranma-huishou/PE端使用手册.html) · [通用改键](docs/PE端使用手册.md#p13) | [手机 PDF · 13 页](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/PE端使用手册.pdf) |
 | Windows 电脑 · 小狼毫 · 0.1.26 | [PC端使用手册](docs/PC端使用手册.md) | [电脑教程](https://yixiaomoya.github.io/mortis-ziranma-huishou/PC端使用手册.html) · [按键速查](docs/PC端使用手册.md#p12) | [电脑 PDF · 12 页](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/PC端使用手册.pdf) |
 
 [教学首页](https://yixiaomoya.github.io/mortis-ziranma-huishou/) · [分课目录](docs/README.md) · [手机和电脑合订 PDF](docs/手机和电脑·墨然码合订手册.pdf) · [下载离线教程包](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/墨然码·双端跟打手册.zip)
@@ -19,41 +42,9 @@
 
 墨然码是基于 Rime 的自然码双拼方案，全称「墨提斯·自然码·回首」（Mortis·自然码·回首）。名字取「蓦然回首」的谐音。想按字打时，可在同一方案切到普通双拼。
 
-## 下载与安装
-
-**手机新版：数字 1–5 依次补一、二、三、四、轻声，点词或空格确认。** PC 仍用标点补调、数字选词。
-
-**手机双拼：墨然码、归鹤码、回音码、循道码** 的 PE 方案包均可直接导入 [CyIME 主项目（官方版）](https://github.com/Cyletix/CyIME)。**不需要安装插件，也不需要改版或分支版 CyIME。** 请按下表选择键位，下载对应的 ZIP。
-
-| 平台 | 安装包 | 使用说明 |
-|---|---|---|
-| Windows · 小狼毫 | [墨然码 PC 0.1.26 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.26/mortis-ziranma-huishou-0.1.26.zip) | [安装步骤](#windows-安装) · [完整说明](package/README.md) · [版本记录与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/v0.1.26) |
-| Android · CyIME 中文 26 键 | [墨然码 PE 0.1.12 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.12/mortis-ziranma-huishou-PE-0.1.12.zip) | [手机安装与配置](PE/README.md) · [完整说明](PE/package/mortis_pe_docs/手机使用说明.md) · [版本记录与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.12) |
-
-**电脑解压复制，手机直接导入 ZIP。** 不要把 GitHub 自动生成的 Source code 当安装包。两端独立计版。下载后可用相应 Release 的 `SHA256SUMS.txt` 校验。
-
-### Android · 按双拼键位选择
-
-四套双拼均使用数字补调，使用 **CyIME 中文 26 键**。先选自己习惯的键位，再试打「计算机」：声母都是 `jsj`，「算」的韵母按所选键位补 `r`、`c` 或 `t`。
-
-| 双拼键位 · 方案说明 | 直接导入 ZIP | 计算机 | 更新与校验 |
-|---|---|---|---|
-| 自然码 · [墨然码](PE/README.md) | [PE 0.1.12](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.12/mortis-ziranma-huishou-PE-0.1.12.zip) | `jsjiri` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pe-v0.1.12) |
-| 小鹤双拼 · [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.8](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.8/mortis-flypy-PE-0.1.8.zip) | `jsjiri` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.8) |
-| 拼音加加 · [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.5/mortis-pyjj-PE-0.1.5.zip) | `jsjici` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.5) |
-| 首道双拼 · [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.6](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.6/mortis-xundao-PE-0.1.6.zip) | `jsjiti` | [发布页](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.6) |
-
-**[墨然回首 · 通用改键 0.1.13（可选）](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.12/mortis-pe-config-0.1.13.xipk)**　四套 PE 共用，安装一次即可。插件设置中选择功能和新键，生成七位改键码，在目标方案逐键输入并核对，按 `y` 应用或 `n` 取消。只改当前方案。
-
-**安装步骤：** 确认 CyIME 自带的雾凇拼音能输入中文，直接导入所选的完整 ZIP，重新部署并切到对应方案，再用表中的编码试打「计算机」。各包自带离线配置页和手机说明，个人配置、学习、固定和自造词按方案分开。
-
-四套方案均支持雾凇扩词、自定义短语、辅助码、模糊音、纠错与隐身模式，继承宿主 T9、CyLM 配置，支持可选万象语法模型。模型不随包分发，实际重排取决于宿主。方向键默认只做原生导航，不参与编码。
-
-> **从旧版升级：** 先备份个人数据，主键盘输入 `bu3` 试「补」，不用独立数字面板。`!` 锁字、`@` 分段、`+` 追加声母，`L` 不再锁字，`QWERT` 和 `67890` 不再补调。`[]` 移动声母，`{}` 取首尾字。早期「回首码」的数据不会自动迁入循道码。全拼用户请看[全复码下载](#其他方案与旧版)。
-
 ## 先试三种打法
 
-以下以自然码为例。标点补调示例按 **PC** 编写，PE 依次用 `1 2 3 4 5` 替代五个调键。
+以下是自然码示例。手机和电脑默认均用标点补调；手机切换到数字补调后，用 `1 2 3 4 5` 替代五个调键。
 
 | 目标 | 只打声母 | 回首补全 | 普通自然码 |
 |---|---|---|---|
@@ -67,22 +58,22 @@
 
 ### 锁定、定位与补码
 
-- **明确词长**：`jsj!` 或 `jsj` 后按 `Tab`，把已有三个字母都视为声母；普通双拼模式也能这么做。单字 PC 试 `b!u/`，PE 试 `b!u3` → 补。
+- **明确词长**：`jsj!` 或 `jsj` 后按 `Tab`，把已有三个字母都视为声母；普通双拼模式也能这么做。单字默认试 `b!u/`，手机数字补调模式试 `b!u3` → 补。
 - **用大写划分声韵**：`jsJiri`、`JSJiri`、`JsJiri` 都能定位到三个声母。未明确锁定时，后一个大写可重划边界。已有韵母且大写能匹配该位用户辅助码前缀时，优先补辅助码。先按 `!` 可以消除歧义。
-- **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。逐字补「计算机」的韵母和 4、4、1 声，手机用 `jsj!i4r4i1`，电脑用 `jsj!i.r.i'`。
+- **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。逐字补「计算机」的韵母和 4、4、1 声，手机数字补调时用 `jsj!i4r4i1`，默认用 `jsj!i.r.i'`。
 - **改中间一个字**：`jsj!iri[` 选中第二位，退格后显示 `ji 〔s〕 ji 锁3字`。再打 `r` 回填第二位，无需重打首尾。
 
 **默认退格只看当前声母，后补的先删。** 移位不算输入，辅助码一次删一个字母。若为「算」配置了 `sz`，输入 `jsj!]SZ.r` 先删 `r`，输入 `jsj!]r.SZ` 先删 `Z`。当前位置没有补码时向前找有内容的位置。想连移位、分段等操作也依次撤销，在配置页开启「退格撤销上一步」（`backspace_undo 1`，默认关闭）。
 
 ### 何时会自动上屏？
 
-**未锁定不顶屏。** `jsjirin` 保持整串，可退格或按原码提交。取消了未锁定输入的 32 字母截断；超过检索范围或补调后继续输入字母时保留原码。查词、锁定与分段仍最多 16 个音节。
+**未锁定不顶屏。** 回首模式长声母串没有整词时可选「前段」，只提交选中的前缀，其余声母保留。显式锁定和分段每次最多 16 个音节。
 
 **已锁定、选中末位、末位已有韵母、存在有效高亮候选**时，下一枚小写字母才提交高亮候选，并作为下一词的首键。`jsJiri` 暂不提交，接着打 `n` 才顶屏；`jsj!]]in` 前两位缺韵也可以顶屏。`jsj!iri]` 已回到首位，继续输入不会顶屏。分段中、手动确认、无有效候选或开启「第二韵母改补辅助码」时不顶屏。
 
 ### 分段选词与追加声母
 
-输入 `rgvn!@7fs`，选择「人工」；再输入 `.ig`（PE 用 `4ig`），选择「智能」。第一段暂存，最后一段确认后才整词上屏。如果开始只打了 `rgv`，用 `rgv!@7fs` 选「人工」后再打 `+n+`，就能给余下的 `v n` 继续补码。学习开启时，可记录已确认的组合。
+输入 `rgvn!@7fs`，选择「人工」；再输入 `.ig`（手机数字补调时用 `4ig`），选择「智能」。第一段暂存，最后一段确认后才整词上屏。如果开始只打了 `rgv`，用 `rgv!@7fs` 选「人工」后再打 `+n+`，就能给余下的 `v n` 继续补码。学习开启时，可记录已确认的组合。
 
 ## 默认按键
 
@@ -90,12 +81,12 @@
 
 | 操作 | 按键 |
 |---|---|
-| 确认中文 / 选当前页候选 | 空格 / PC 用 `1` 至 `5`，PE 直接点词 |
+| 确认中文 / 选当前页候选 | 空格或点词 / 默认 `1–5`，手机数字补调时用 `Ctrl+1–5` |
 | 只提交编码，不提交显示提示 | `Enter` 或半角 `~`；手机软回车被接管时用 `~` |
 | 锁定声母 / 分段 | `!` 或 `Tab` / `@` 或 `Shift+Tab` |
 | 上、下一个声母 | `(`、`)` 或 `[`、`]` |
 | 取高亮词首字、尾字 | `{`、`}` |
-| 一声、二声、三声、四声、轻声 | PC：`'`、`;`、`/`、`.`、`,`；PE：`1`、`2`、`3`、`4`、`5` |
+| 一声、二声、三声、四声、轻声 | 默认：`'`、`;`、`/`、`.`、`,`；手机数字补调：`1`、`2`、`3`、`4`、`5` |
 | 分段范围 1、2、3 字 / 缩小、扩大 | `6`、`7`、`8` / `9`、`0` |
 | 分段追加声母 / 结束追加 | `+` / 再按 `+` 或锁定键 |
 | 移动高亮 / 翻页 | `↑`、`↓` / `-`、`=` 或 `PageUp`、`PageDown` |
@@ -124,25 +115,17 @@ patch:
 
 用浏览器打开 ZIP 中的 `墨然配置.html`（[PC 源码](package/墨然配置.html) · [PE 源码](PE/package/mortis_pe_docs/墨然配置.html)）。每个功能可用空格分隔多个快捷键。导出的 `mortis_ziranma_huishou.settings.txt` 或 `mortis_ziranma_huishou_pe.settings.txt` 与对应方案文件同级，重新部署后切回方案。
 
-- **辅助码**默认空白。每行一个字和字母串，如 `计 yj`，可以一字多码、按前缀筛选。开启「第二韵母改补辅助码」后，`jsj!iyj` 将 `yj` 补给「计」，用 `]` 再移到「算」。默认关闭。
-- **模糊音与纠错**有 11 组近音和邻键、换位、漏键、多键四类。未锁定的短串可追加带标记的候选；锁定和分段坚持精确约束。手动项默认关闭，手机端还可[跟随可识别的 CyIME 设置](PE/README.md)。
+- **辅助码**：墨然内置自然码辅助表。`b!u/YB` 给同一个字补韵、三声和形码，查「补」。可用 `:` 引导小写形码，个人码按字覆盖内置码。
+- **模糊音**：锁字和分段也能用，近音轻微降权参与混排。打开 z/zh 后试 `zg!so` 找「中国」。手机跟随时请在 CyIME 勾选「模糊音也用于双拼」，部署后切回。手动配置的组别优先。
 - **PC 词库**默认用本地词表。要接入万象、雾凇或其他兼容译器，先安装相应词典、依赖及可选模型，再用配置页生成对应布局的补丁。已有同名补丁请合并，不要覆盖。支持宿主可用的拼音词典和语法模型，不直接读取任意模型格式。
 
 ## 个人数据
 
-学习次数、固定项、自造词分别保存在方案前缀下的 `.count-字母.txt`、`.pins.txt`、`.words.txt`，配置和个人辅助码也可能包含私人内容。**都是明文，请勿上传。** 迁移、重置或回退前请退出前端并备份。暂停学习不会抹掉既有记录，也不代替宿主隐私开关。详见[个性化和数据](package/README.md#个性化和数据)。
+学习次数、固定项、自造词分别保存在方案前缀下的 `.count-字母.txt`、`.pins.txt`、`.words.txt`，另请备份 `.options.txt`、`.settings.txt` 及手机 `.pe-bindings.txt`、`.digit-mode.txt`。配置和个人辅助码也可能包含私人内容。**都是明文，请勿上传。** 迁移、重置或回退前请退出前端并备份。暂停学习不会抹掉既有记录，也不代替宿主隐私开关。详见[个性化和数据](package/README.md#个性化和数据)。
 
 ## 其他方案与旧版
 
-归鹤码、回音码、循道码与墨然码 PE 0.1.12 使用同一套操作规则。点击版本号直接下载方案 ZIP，键位表和升级步骤见各自的手机说明。全复码仍按原分支规则使用。[返回下载区](#下载与安装)
-
-| 平台 | 分支 | 下载 | 使用说明 |
-|---|---|---|---|
-| Android · 小鹤双拼 | [归鹤码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) | [PE 0.1.8](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.8/mortis-flypy-PE-0.1.8.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/flypy-pe/package/mortis_flypy_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/flypy-pe-v0.1.8) |
-| Android · 拼音加加 | [回音码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) | [PE 0.1.5](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.5/mortis-pyjj-PE-0.1.5.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/pyjj-pe/package/mortis_pyjj_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/pyjj-pe-v0.1.5) |
-| Android · 首道双拼 | [循道码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) | [PE 0.1.6](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.6/mortis-xundao-PE-0.1.6.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/xundao-pe/package/mortis_xundao_pe_docs/手机使用说明.md) · [发布与校验](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/tag/xundao-pe-v0.1.6) |
-| Android · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) | [PE 0.1.2](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pe/全复码-PE-0.1.2.zip) | [手机说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pe/package/mortis_quanfu_pe_docs/手机使用说明.md) |
-| Windows · 全拼回首 | [全复码](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) | [PC 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/quanfu-pc/全复码-PC-0.1.3.zip) | [安装与按键](https://github.com/yixiaomoya/mortis-ziranma-huishou/blob/quanfu-pc/package/mortis_quanfu_docs/README.md) |
+全复码按全拼规则独立维护，电脑用 Tab 分韵，手机用 L 分韵、F 分段。见[下载与安装](#下载与安装)。
 
 **历史资料（非当前安装包）**
 
@@ -150,7 +133,7 @@ patch:
 
 ## 构建与验证
 
-在干净副本中使用 Python 3.10+。PC 构建会重写词表、生成竖排方案并覆盖本地同名 ZIP。测试使用与 Python 架构匹配、含 Lua 的 Windows `rime.dll`，可通过 `RIME_DLL` 指定。手机独立构建见 [PE 文档](PE/README.md#独立构建)。
+在干净副本中使用 Python 3.10+。PC 构建会重写词表、生成竖排方案并覆盖本地同名 ZIP。测试使用与 Python 架构匹配、含 Lua 的 Windows `rime.dll`，可通过 `RIME_DLL` 指定。手机独立构建见 [PE 文档](PE/README.md#本地构建)。
 
 ```sh
 python -m pip install --target deps jieba==0.42.1 pypinyin==0.55.0
