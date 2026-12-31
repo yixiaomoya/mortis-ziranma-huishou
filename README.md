@@ -2,7 +2,14 @@
 
 **墨然码 QQ 群：`1017940721`**
 
-**[在线阅读《墨然码·从入门到进阶》](docs/README.md)　｜　[互动网页版](https://yixiaomoya.github.io/mortis-ziranma-huishou/)　｜　[下载旧版 PDF（手机操作以网页为准）](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/moran-guide.pdf)**
+## 先选设备，再跟打
+
+| 设备 | 在线阅读 | 互动跟打 | 下载手册 |
+|---|---|---|---|
+| 安卓手机 · CyIME · 0.1.12 | [PE端使用手册](docs/PE端使用手册.md) | [手机教程](https://yixiaomoya.github.io/mortis-ziranma-huishou/PE端使用手册.html) · [通用改键](docs/PE端使用手册.md#p13) | [手机 PDF · 13 页](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/PE端使用手册.pdf) |
+| Windows 电脑 · 小狼毫 · 0.1.26 | [PC端使用手册](docs/PC端使用手册.md) | [电脑教程](https://yixiaomoya.github.io/mortis-ziranma-huishou/PC端使用手册.html) · [按键速查](docs/PC端使用手册.md#p12) | [电脑 PDF · 12 页](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/PC端使用手册.pdf) |
+
+[教学首页](https://yixiaomoya.github.io/mortis-ziranma-huishou/) · [分课目录](docs/README.md) · [手机和电脑合订 PDF](docs/手机和电脑·墨然码合订手册.pdf) · [下载离线教程包](https://github.com/yixiaomoya/mortis-ziranma-huishou/raw/refs/heads/main/docs/墨然码·双端跟打手册.zip)
 
 第一次用？切到中文「回首模式」，打 `nh`，看到「你好」高亮就按空格。手册从这个词开始，带你练习补韵、补调、局部改错和分段选词。网页版可以逐步演示，PDF 适合离线阅读和打印。
 
@@ -62,7 +69,7 @@
 
 - **明确词长**：`jsj!` 或 `jsj` 后按 `Tab`，把已有三个字母都视为声母；普通双拼模式也能这么做。单字 PC 试 `b!u/`，PE 试 `b!u3` → 补。
 - **用大写划分声韵**：`jsJiri`、`JSJiri`、`JsJiri` 都能定位到三个声母。未明确锁定时，后一个大写可重划边界。已有韵母且大写能匹配该位用户辅助码前缀时，优先补辅助码。先按 `!` 可以消除歧义。
-- **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码，半角标点补调。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。`jsj!i.r.i'` 为「计算机」逐字补韵和 4、4、1 声。
+- **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。逐字补「计算机」的韵母和 4、4、1 声，手机用 `jsj!i4r4i1`，电脑用 `jsj!i.r.i'`。
 - **改中间一个字**：`jsj!iri[` 选中第二位，退格后显示 `ji 〔s〕 ji 锁3字`。再打 `r` 回填第二位，无需重打首尾。
 
 **默认退格只看当前声母，后补的先删。** 移位不算输入，辅助码一次删一个字母。若为「算」配置了 `sz`，输入 `jsj!]SZ.r` 先删 `r`，输入 `jsj!]r.SZ` 先删 `Z`。当前位置没有补码时向前找有内容的位置。想连移位、分段等操作也依次撤销，在配置页开启「退格撤销上一步」（`backspace_undo 1`，默认关闭）。
