@@ -7,15 +7,16 @@ here = Path(__file__).resolve().parent
 package = here / 'package'
 name = 'mortis_flypy_huishou_pe'
 docs = package / 'mortis_flypy_pe_docs'
-schema = package / f'{name}.schema.yaml'
-module = package / 'lua' / f'{name}.lua'
+entry = name + '_std'
+schema = package / f'{entry}.schema.yaml'
+module = package / 'lua' / f'{entry}.lua'
 manual = docs / '手机使用说明.md'
 notices = (
     'LICENSE', 'SOURCES.md', 'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt',
     'LICENSE-pinyin-data.txt', 'LICENSE-phrase-pinyin-data.txt', 'LICENSE-Unicode.txt',
     'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt',
 )
-files = [schema, package / f'{name}.txt', module, manual, docs / '归鹤配置.html',
+files = [schema, package / f'{name}.std.txt', module, manual, docs / '归鹤配置.html',
          *(docs / n for n in notices)]
 for path in files:
     if not path.is_file() or not path.stat().st_size:

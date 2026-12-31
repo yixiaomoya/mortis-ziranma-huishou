@@ -1,5 +1,33 @@
 # 归鹤码｜方案出处与第三方许可
 
+## 本版内置小鹤形码
+
+冻结表新增 8283 行 `!A 字 码`，仅转换 CyIME `cyime_aux_flypy.dict.yaml` 格式，来源 [HowcanoeWang/rime-lua-aux-code](https://github.com/HowcanoeWang/rime-lua-aux-code/tree/f9780033396f8998697c2a004d40bd543c46308b) 的 `aux_code/flypy_full.txt`（社区整理，@AiraNadih）。以下历史索引说明不包含本次新增数据。
+
+```
+MIT License
+
+Copyright (c) 2023 浩瀚猫
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## 归鹤码·PE 的数据来源与独立构建
 
 本项目从墨然回首 PE 0.1.1 分出，独立计版。双拼键位按小鹤双拼（鶴）适配，对照 CJIME 内置雾凇拼音和 [Rime 小鹤双拼](https://github.com/rime/rime-double-pinyin/blob/master/double_pinyin_flypy.schema.yaml) 的声韵布局。不包含原输入法、音形词库或整份上游配置。CJ 输入法运行时提供的雾凇词典、模型不随包分发。
