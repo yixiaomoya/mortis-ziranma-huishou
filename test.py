@@ -1,5 +1,6 @@
 """Run actual librime sessions without loading personal data."""
 import ctypes as c
+from itertools import permutations
 import os, sys, tempfile
 from pathlib import Path
 from zipfile import ZipFile
@@ -31,12 +32,13 @@ t=Traits(c.sizeof(Traits)-4,bytes(test),bytes(test),b'Test',b'test',b'1',b'rime.
 r.RimeSetup(c.byref(t));r.RimeInitialize(c.byref(t));r.RimeStartMaintenance(1);r.RimeJoinMaintenanceThread()
 r.RimeCreateSession.restype=V;sid=V(r.RimeCreateSession());assert sid.value
 
-def send(keys):
-    r.RimeClearComposition(sid)
+def send(keys,clear=True):
+    if clear:r.RimeClearComposition(sid)
     text=''
     for ch in keys:
         k,m={'\t':(0xff09,0),'~':(0xff09,1),'\b':(0xff08,0),'\x1b':(0xff1b,0),'`':(92,4),'@':(59,4),'!':(106,4),'_':(0xff54,0)}.get(ch,(ord(ch),int(ch.isupper())))
-        r.RimeProcessKey(sid,k,m)
+        if ch=='^':assert r.RimeSelectCandidateOnCurrentPage(sid,0)
+        else:r.RimeProcessKey(sid,k,m)
         co=Commit(c.sizeof(Commit)-4)
         if r.RimeGetCommit(sid,c.byref(co)):
             text+=co.text.decode(); r.RimeFreeCommit(c.byref(co))
@@ -91,7 +93,7 @@ def return_finals():
         for end in range(5,len(seq)+1):
             raw=seq[:end]
             text,pre,words=send(raw)
-            assert not text and words and pre.endswith('补韵 '+str(raw.count('\t'))+'/4'),(raw,pre,words)
+            assert not text and words and '补韵 '+str(raw.count('\t'))+'/4' in pre,(raw,pre,words)
         assert send(seq+' ')==('安德里安','',[])
     assert send('adla')[2][0]=='阿德里安'
     def select(code,word):
@@ -130,10 +132,11 @@ def return_finals():
 def strict_return():
     for code in ['ma','an','ai','ni','xian','nihao','quanfuma','jisuanji','dabuchu','andelian']:
         text,pre,words=send(code)
-        assert not text and '全拼' not in pre and all(len(w)==len(code) for w in words),(code,pre,words)
+        assert not text and '全拼' not in pre and all(0<len(w)<=len(code) for w in words),(code,pre,words)
+        if set(code)&set('iuv'):assert not words,(code,words)
         if code=='ma':assert words and '首字母' in pre
-    assert send('ma~')[1].endswith('1/2')
-    assert send('ma~a\tan')[1].endswith('2/2')
+    assert '1/2' in send('ma~')[1]
+    assert '2/2' in send('ma~a\tan')[1]
     assert '马' in send('m\ta/')[2]
     assert '西安' in send('xa\ti\tan')[2]
     assert send('jisuanji`')[2][0]=='计算机'
@@ -142,6 +145,28 @@ def strict_return():
     assert '计算机' not in send('jisuanji`')[2]
     assert send('jsj\ti\tuan\ti')[2][0]=='计算机'
     print('Strict initials, no syllable fallback, explicit full-pinyin switch PASS')
+
+def long_initials():
+    for head in 'abcdefghjklmnopqrstwxyz':
+        text,pre,page=send(head)
+        assert not text and page and all(page),(head,pre,page)
+    assert send('qfmjsj^')==('全复码',*send('jsj')[1:])
+    raw=('qfmjsjrgznabcdefg' * 16)[:257]
+    send('')
+    for i,ch in enumerate(raw,1):
+        text,pre,page=send(ch,False)
+        assert not text and raw[:i] in pre and page and all(page),(i,pre,page)
+        if i in (17,33,257):
+            assert '前段' in pre and page[0]=='全复码',(i,pre,page)
+            assert send('\b',False)[1].endswith(raw[:i-1])
+            assert send(ch,False)==(text,pre,page)
+    for pick in ('1',' ','^'):
+        text,pre,page=send(raw+pick)
+        assert text=='全复码' and pre.endswith(raw[3:]) and page[0]=='计算机',(pick,text,pre,page)
+        assert send('b\b',False)==('',pre,page)
+        assert send('^',False)[0]=='计算机'
+    assert send('rgzn~en\tong^i\teng9^')==('人工智能','',[])
+    print('Initials 1..257, backspace, prefix number, space, tap, and staged taps PASS',flush=True)
 
 def advanced():
     a='rgzn\ten\tong\ti\teng'
@@ -152,6 +177,7 @@ def advanced():
         assert r.RimeSelectSchema(sid,schema.encode())
         opt('private',True)
         strict_return()
+        long_initials()
         return_finals()
         assert send(a+'~')[2][0]=='人工'
         assert send(a+'~1')[1].startswith('人工') and send(a+'~19')[2][0]=='智能'
@@ -190,6 +216,55 @@ def advanced():
     assert r.RimeSelectSchema(sid,name.encode())
     assert send('qfmjsj')[2][0]=='全复码计算机'
     print('pin, context, custom, merge, layout sharing PASS')
-try:check();advanced()
+def integrated():
+    def opt(k,v):r.RimeSetOption(sid,(name+'_'+k).encode(),int(v))
+    def get(k):return bool(r.RimeGetOption(sid,(name+'_'+k).encode()))
+    opts=dict(normal=True,private=True,context=False,manual=True,fuzzy=True,second_aux=True)
+    for k,v in opts.items():opt(k,v)
+    for schema in (name,name+'_vertical'):
+        r.RimeClearComposition(sid)
+        assert r.RimeSelectSchema(sid,schema.encode())
+        assert all(get(k)==v for k,v in opts.items()),schema
+        assert send('lihao')[2][:2]==['你好','利好'],send('lihao')
+        assert send('zaoyuan')[2][:2]==['枣园','招远']
+        assert send('zhaoyuan')[2][:2]==['招远','枣园']
+        opt('normal',False)
+        assert send('lh\ti\tao')[2][:2]==['你好','利好']
+        for auto in (False,True):
+            opt('second_aux',auto)
+            for order in permutations(('i','YU','R')):
+                for start in ('jsj\t','jsj~'):
+                    raw=start+''.join(order)
+                    text,pre,page=send(raw)
+                    assert not text and '1:YU' in pre and '4' in pre and 'i' in pre and page[0]==('计算' if '~' in start else '计算机'),(raw,pre,page)
+                    assert send(raw+'\b')==send(raw[:-1]),raw
+            assert send('rgzn~PDWen\tQHHong1OVRi\tSBWeng1')==('人工智能','',[])
+        print(schema,'Six tone/final/shape orders, undo, fuzzy frequency and exact ties PASS')
+        assert send('jsj\tiyu\tuanvc\timj ')[0]=='计算机',send('jsj\tiyu\tuanvc\timj')
+        opt('second_aux',False)
+        for raw in ('jsj\tYU','jsj\ti:yu:\tuan:VC:\tiMJ','jsj\tiYX\bU'):
+            assert '计算机' in send(raw)[2],(raw,send(raw))
+        assert '计算机' not in send('jsj\tiYX')[2]
+        assert send('lh\ti:re:\tao88 ')[0]=='你好',send('lh\ti:re:\tao88')
+        prefix='rgzl~en:pd:\tong:hh:1'
+        suffix='i:ov:\teng:sb:9'
+        assert send(prefix+suffix+' ')[0]=='人工智能',send(prefix+suffix)
+        assert send(prefix+'iOV\b')==send(prefix+'iO')
+        opt('fuzzy',False);assert '你好' not in send('lh\ti:re:\tao')[2]
+        assert '智能' not in send(prefix+suffix)[2]
+        for k,v in opts.items():opt(k,v)
+    for k in ('normal','manual','fuzzy','second_aux'):opt(k,False)
+    opt('context',True)
+    settings=test/(name+'.settings.txt')
+    settings.write_text('aux 计 yj\nfuzzy en_eng\n',encoding='utf8')
+    assert r.RimeSelectSchema(sid,name.encode()) and not get('fuzzy')
+    assert '计算机' in send('jsj\tYJ')[2] and '计算机' not in send('jsj\tYU')[2]
+    opt('fuzzy',True)
+    assert '人工' in send('rg\teng\tong')[2]
+    assert '你好' not in send('lh\ti:re:\tao')[2]
+    assert set((test/(name+'.options.txt')).read_text().splitlines())=={name+'_'+k+' '+str(int(get(k))) for k in opts}
+    print('Shared switches, fuzzy initials/finals, shape overrides, segments and undo PASS')
+
+try:check();advanced();integrated()
 finally:
     r.RimeDestroySession(sid);r.RimeFinalize();os.chdir(old);tmp.cleanup()

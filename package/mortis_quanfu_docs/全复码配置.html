@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全复码 · 模糊音与辅助码</title>
+<style>
+body{margin:2rem auto;padding:0 1rem;max-width:44rem;background:#f4f5ef;color:#193c34;font:16px/1.65 system-ui,sans-serif}section{background:white;padding:1.2rem;margin:1rem 0;border:1px solid #cedbd2;border-radius:12px}h1,h2{margin:0}h2{font-size:1.16rem}button,select,input,textarea{font:inherit;max-width:100%;accent-color:#166356}textarea{width:100%;box-sizing:border-box}#groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.4rem}button{background:#166356;border:0;border-radius:6px;padding:.6rem 1rem;color:white}button:disabled{opacity:.45}output{display:block;margin:.5rem 0}code{overflow-wrap:anywhere}
+</style>
+<h1>全复码 · 配置</h1>
+<p>离线处理。导出前先载入旧设置，以保留已有个人码。安装时放到对应 Rime 用户目录，备份同名文件后重新部署。</p>
+<label>目标 <select id="target"><option value="">PC · 小狼毫</option><option value="_pe">PE · CJIME</option></select></label>
+<p><label>载入旧配置（替换表单） <input type="file" id="load" accept=".txt"></label></p>
+<section><h2>模糊音</h2><p>不勾选时默认关闭；直接用方案开关开启时使用平翘舌与 n/l。已记忆的开关优先。</p><div id="groups"></div></section>
+<section><h2>辅助码</h2><p><label><input type="checkbox" id="auto"> 韵满转辅：当前音节不能继续延长时，后续小写转为形码</label></p>
+<p>内置自然码表。每行一个字和一串字母，如「计 yj」。同一字可有多行，个人码替换该字内置码。锁字或分段后也可按半角 <code>:</code> 引导小写补码。</p>
+<label>追加字码表 <input type="file" id="table" accept=".txt,.tsv,.yaml"></label>
+<textarea id="aux" rows="7" aria-label="个人辅助码" placeholder="计 yj&#10;算 sz"></textarea></section>
+<output id="status" aria-live="polite"></output><button id="save">下载设置</button>
+<script>
+const $=id=>document.getElementById(id);
+const rules='z_zh c_ch s_sh n_l f_h r_l an_ang en_eng in_ing ian_iang uan_uang'.split(' ');
+for(const id of rules){const label=document.createElement('label'),box=document.createElement('input');box.type='checkbox';box.id=id;label.append(box,' '+id.replace('_',' / '));$('groups').append(label)}
+function validate(){
+ const filename='mortis_quanfu'+$('target').value+'.settings.txt';
+ const selected=rules.filter(id=>$(id).checked),rows=new Set();
+ if(selected.length)rows.add('fuzzy '+selected.join(' '));
+ rows.add('second_aux '+Number($('auto').checked));
+ for(const [i,line] of $('aux').value.split(/\r?\n/).entries()){
+  if(!line.trim()||line.trim().startsWith('#'))continue;
+  const m=line.trim().match(/^(\p{Script=Han})(?:\s+|\s*=\s*)([a-zA-Z]+)$/u);
+  if(!m){$('status').textContent=`第 ${i+1} 行请填写“汉字 字母”`;$('save').disabled=true;return}
+  rows.add('aux '+m[1]+' '+m[2].toLowerCase());
+ }
+ $('status').textContent=filename;$('save').disabled=false;return {filename,text:[...rows].join('\n')+'\n'};
+}
+document.addEventListener('input',validate);
+$('table').onchange=async e=>{const file=e.target.files[0];if(!file)return;const rows=(await file.text()).split(/\r?\n/);$('aux').value+='\n'+rows.slice(1+rows.findIndex(x=>x.trim()==='...')).join('\n');e.target.value='';validate()};
+$('load').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;const codes=[],selected=new Set();let auto=false;
+ for(const line of (await file.text()).split(/\r?\n/)){
+  if(!line.trim()||line.trim().startsWith('#'))continue;
+  const [key,...parts]=line.trim().split(/\s+/);
+  if(key==='aux'&&parts.length===2)codes.push(parts.join(' '));
+  else if(key==='fuzzy'&&parts.every(v=>rules.includes(v)))parts.forEach(v=>selected.add(v));
+  else if(key==='second_aux'&&parts.length===1&&/^[01]$/.test(parts[0]))auto=parts[0]==='1';
+  else{$('status').textContent='存在不支持的设置，未替换表单。';return}
+ }
+ for(const id of rules)$(id).checked=selected.has(id);$('auto').checked=auto;$('aux').value=codes.join('\n');e.target.value='';validate();
+};
+$('save').onclick=()=>{const result=validate();if(!result)return;const a=document.createElement('a');a.download=result.filename;a.href=URL.createObjectURL(new Blob([result.text],{type:'text/plain;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+validate();
+</script></html>

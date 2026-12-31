@@ -57,6 +57,9 @@ def freeze(source):
     with output.open('w', encoding='utf8', newline='\n') as stream:
         for weight, py, tone, word in sorted(rows):
             print(py, tone, word, -weight, file=stream)
+        for entry in (output.parents[1]/'zrm_aux.txt').read_text('utf8').splitlines():
+            if not re.fullmatch(r'.\t[a-z]{2}',entry):raise ValueError(entry)
+            print('!A',*entry.split(),file=stream)
     print(len(rows), output)
 
 

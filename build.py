@@ -10,7 +10,7 @@ runtime = [name+'.schema.yaml', name+'.lex', 'lua/'+name+'.lua',
            name+'_vertical.schema.yaml', 'icons/'+name+'.ico']
 version = re.search(r"^  version: '(\d+\.\d+\.\d+)'$", (package/runtime[0]).read_text('utf8'), re.M)[1]
 archive = base / f'全复码-PC-{version}.zip'
-docs = ['README.md', 'SOURCES.md', 'LICENSE', 'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt',
+docs = ['README.md', '全复码配置.html', 'SOURCES.md', 'LICENSE', 'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt',
         'LICENSE-pinyin-data.txt', 'LICENSE-phrase-pinyin-data.txt', 'LICENSE-Unicode.txt',
         'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt']
 files = runtime + ['mortis_quanfu_docs/'+f for f in docs]

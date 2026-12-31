@@ -1,16 +1,20 @@
 schema:
   schema_id: mortis_quanfu
   name: 全复码·横排
-  version: '0.1.3'
+  version: '0.1.4'
   author: [逸筱墨]
   icon: icons/mortis_quanfu.ico
   description: 回首模式每个首字母代表一个字，Tab 分韵；普通全拼请用 Ctrl+\ 切换。
 switches:
   - { name: ascii_mode, reset: 0, states: [中文, 西文] }
-  - { name: mortis_quanfu_normal, reset: 0, states: [回首模式, 普通全拼] }
-  - { name: mortis_quanfu_manual, reset: 0, states: [自动顶屏, 手动确认] }
-  - { name: mortis_quanfu_private, reset: 0, states: [调频, 暂停学习] }
-  - { name: mortis_quanfu_context, reset: 1, states: [原始排序, 上下文重排] }
+  - { name: mortis_quanfu_normal, states: [回首模式, 普通全拼] }
+  - { name: mortis_quanfu_manual, states: [自动顶屏, 手动确认] }
+  - { name: mortis_quanfu_private, states: [调频, 暂停学习] }
+  - { name: mortis_quanfu_context, states: [原始排序, 上下文重排] }
+  - name: mortis_quanfu_fuzzy
+    states: [精确音, 模糊音]
+  - name: mortis_quanfu_second_aux
+    states: [连续补韵, 韵满转辅]
 engine:
   processors: [ascii_composer, 'lua_processor@*mortis_quanfu*P', key_binder, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
