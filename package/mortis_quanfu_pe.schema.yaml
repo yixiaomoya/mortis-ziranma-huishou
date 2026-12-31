@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_quanfu_pe
   name: 全复码·PE
-  version: '0.1.2'
+  version: '0.1.3'
   language: zh
   # CJIME V2.8 只向 external 透传组码数字和符号；键位注释由包内布局提供。
   input_scheme: external
@@ -12,26 +12,25 @@ switches:
     reset: 0
     states: [中文, 西文]
   - name: mortis_quanfu_pe_normal
-    reset: 0
     states: [回首, 普通全拼]
   - name: mortis_quanfu_pe_manual
-    reset: 0
     states: [自动顶屏, 手动确认]
   - name: mortis_quanfu_pe_private
-    reset: 0
     states: [调频, 暂停学习]
   - name: mortis_quanfu_pe_context
-    reset: 1
     states: [原始排序, 上下文重排]
   - name: mortis_quanfu_pe_local
-    reset: 0
     states: [宿主扩词, 仅本地核心]
+  - name: mortis_quanfu_pe_fuzzy
+    states: [精确音, 模糊音]
+  - name: mortis_quanfu_pe_second_aux
+    states: [连续补韵, 韵满转辅]
 engine:
   processors: ['lua_processor@*mortis_quanfu_pe*P', ascii_composer, key_binder, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
   translators: ['lua_translator@*mortis_quanfu_pe*T', punct_translator]
 speller:
-  alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890|';/.,[]-="
+  alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890|';/.,[]-=:"
   initials: abcdefghijklmnopqrstuvwxyz
   delimiter: " '"
   algebra:

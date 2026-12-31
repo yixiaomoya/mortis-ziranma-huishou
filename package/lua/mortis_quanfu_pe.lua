@@ -1,4 +1,4 @@
--- 全复码·PE 0.1.2 ｜纯回首，L 分韵，F 分段
+-- 全复码·PE 0.1.3 ｜纯回首，L 分韵，F 分段
 local M={P={},T={}}
 local id='mortis_quanfu_pe'
 local root=rime_api.get_user_data_dir()..'/'..id..'.'
@@ -70,9 +70,49 @@ local function save(file,line)
   local ok=f:write(line,'\n');f:close()
   if ok then apply(file,line);return true end
 end
+local shapes,personal,groups,saved={},{},{},{}
+local fuzzy,second=id..'_fuzzy',id..'_second_aux'
+local defaults={[mode]=false,[id..'_private']=false,[id..'_manual']=false,
+  [id..'_context']=true,[fuzzy]=false,[second]=false}
+if id:sub(-3)=='_pe' then defaults[id..'_local']=false end
+local function add_shape(map,ch,code)
+  map[ch]=map[ch] or {};map[ch][code:lower()]=true
+end
+local function shape_ok(ch,prefix)
+  for code in pairs(personal[ch] or shapes[ch] or {}) do
+    if code:sub(1,#prefix)==prefix then return true end
+  end
+  return false
+end
+local function configure()
+  personal={};groups={};defaults[second]=false
+  local file=io.open(root..'settings.txt','r')
+  if file then
+    for line in file:lines() do
+      local k,v,rest=line:gsub('^\239\187\191',''):match('^%s*(%S+)%s+(%S+)%s*(.-)%s*$')
+      if k=='aux' and utf8.len(v)==1 and rest:match('^%a+$') then add_shape(personal,v,rest)
+      elseif k=='second_aux' then defaults[second]=v=='1'
+      elseif k=='fuzzy' then for g in (v..' '..rest):gmatch('%S+') do groups[g]=true end end
+    end
+    file:close()
+  end
+  defaults[fuzzy]=next(groups)~=nil
+  if not defaults[fuzzy] then groups={z_zh=true,c_ch=true,s_sh=true,n_l=true} end
+  file=io.open(root..'options.txt','r')
+  if file then
+    for line in file:lines() do
+      local k,v=line:match('^([%w_]+) ([01])%s*$')
+      if defaults[k]~=nil then saved[k]=v=='1' end
+    end
+    file:close()
+  end
+end
 local function load()
   if M.ready then return end
-  for line in io.lines(root..'txt') do local x=row(line);if x then add(x,line,false) end end
+  for line in io.lines(root..'txt') do
+    local ch,code=line:match('^!A (%S+) (%l%l)$')
+    if ch then add_shape(shapes,ch,code) else local x=row(line);if x then add(x,line,false) end end
+  end
   for _,file in ipairs({'learn','words','pins'}) do
     local f=io.open(root..file..'.txt','r')
     if f then for line in f:lines() do apply(file,line) end;f:close() end
@@ -88,10 +128,11 @@ local function remember(x)
 end
 local function join(a,b)
   if not a then return b end
-  return {w=a.w..b.w,py=a.py.."'"..b.py,t=a.t..b.t,combined=true}
+  return {w=a.w..b.w,py=a.py.."'"..b.py,t=a.t..b.t,combined=true,fuzzy=a.fuzzy or b.fuzzy}
 end
 -- Share frequency by reading across ordinary pinyin and initials.
 local function learn(st,x)
+  if #x.t>16 then st.before=nil;st.last=nil;st.previous=nil;return end
   if x.combined then remember(x) end
   save('learn',x.py..' '..x.t..' '..x.w)
   st.before,st.last=st.last,x
@@ -111,27 +152,57 @@ local function wanted(part,f)
   if part:match('^[zcs]h') and f:sub(1,1)~='h' then return a..'h'..f end
   return canonical(a..f)
 end
+-- Compare syllables, not keyboard letters. An omitted h remains legal.
+local initial_pairs={{'z','zh'},{'c','ch'},{'s','sh'},{'n','l'},{'f','h'},{'r','l'}}
+local final_pairs={{'an','ang'},{'en','eng'},{'in','ing'},{'ian','iang'},{'uan','uang'}}
+local function variants(py,visit)
+  local a=py:match('^[zcs]h') or py:match('^[^aoe]') or ''
+  local b=py:sub(#a+1)
+  for j,rules in ipairs({initial_pairs,final_pairs}) do
+    local src=j==1 and a or b
+    for _,pair in ipairs(rules) do
+      local l,r=pair[1],pair[2]
+      if groups[l..'_'..r] and (src==l or src==r) then
+        local dest=src==l and r or l
+        if visit(j==1 and dest..b or a..dest) then return true end
+      end
+    end
+  end
+end
+local function fits(q,i,part)
+  if part:sub(1,1)~=q.h:sub(i,i) then return false end
+  if q.parts then return q.parts[i]==part or (q.lastshort and i==#q.h) end
+  local f=q.f[i]
+  if not f or f=='' then return true,true end
+  local spelled=wanted(part,f)
+  if spelled==part then return true end
+  return i==#q.f and part:sub(1,#spelled)==spelled,true
+end
 local function match(x,q,offset)
   local filter=q.t:sub(offset+1,offset+#x.t)
   for i=1,#filter do
     local d=filter:sub(i,i)
     if d~='?' and d~=x.t:sub(i,i) then return false end
   end
+  if q.aux and next(q.aux) then
+    local at=offset
+    for _,cp in utf8.codes(x.w) do
+      at=at+1
+      if q.aux[at] and not shape_ok(utf8.char(cp),q.aux[at]) then return false end
+    end
+  end
   if q.direct then return true end
   local i=offset
   for part in x.py:gmatch('%l+') do
     i=i+1
-    if q.parts then
-      if q.parts[i]~=part and not (q.lastshort and i==#q.h) then return false end
-    else
-      local f=q.f[i]
-      if not f or f=='' then x.partial=true;break end
-      local s=wanted(part,f)
-      if s~=part then
-        if i~=#q.f or part:sub(1,#s)~=s then return false end
-        x.partial=true
-      end
+    local ok,partial=fits(q,i,part)
+    if not ok then
+      if not q.fuzzy or x.fuzzy or not variants(part,function(other)
+        local yes,open=fits(q,i,other);if yes then partial=open;return true end
+      end) then return false end
+      x.fuzzy=true
     end
+    x.partial=x.partial or partial
   end
   return true
 end
@@ -139,7 +210,9 @@ local function better(a,b)
   if a.pin~=b.pin then return a.pin end
   if a.rank~=b.rank then return a.rank<b.rank end
   if a.count~=b.count then return a.count>b.count end
-  if a.f~=b.f then return a.f>b.f end
+  local fa,fb=a.f*(a.fuzzy and 95 or 100),b.f*(b.fuzzy and 95 or 100)
+  if fa~=fb then return fa>fb end
+  if (not a.fuzzy)~=(not b.fuzzy) then return not a.fuzzy end
   return a.order<b.order
 end
 local function collect(list,bucket,q,off,rank,pin,limit)
@@ -172,20 +245,34 @@ local function syllabify(s)
   return dp[#s]
 end
 local function reading(q,x,normal)
-  local r={input=q.input,t=q.t,body=q.body,f=q.f,h=q.h,fragment=true}
+  local r={input=q.input,t=q.t,body=q.body,f=q.f,h=q.h,fragment=true,aux=q.aux,guide=q.guide,fuzzy=q.fuzzy}
   if normal and #q.f==0 then
-    r.parts=x and split(x.py) or syllabify(canonical(q.h))
+    r.parts=x and not x.fuzzy and split(x.py) or syllabify(canonical(q.h))
     if not r.parts then return end
     r.lastshort=x and x.short
     r.h=initials(table.concat(r.parts,"'"))
   end
-  if #r.h<2 or #r.h>16 or #r.t>#r.h then return end
+  if #r.h<2 or #r.t>#r.h or (normal and #r.h>16) then return end
+  if not normal and r.h:find('[iuv]') then return end
   return r
+end
+local function collect_heads(list,k,q,off,pin)
+  collect(list,heads[k],q,off,1,pin)
+  if not q.fuzzy or #k>16 then return end
+  for i=1,#k do
+    local h=k:sub(i,i)
+    for _,pair in ipairs(initial_pairs) do
+      local a,b=pair[1],pair[2]
+      if #b==1 and groups[a..'_'..b] and (h==a or h==b) then
+        local alt=k:sub(1,i-1)..(h==a and b or a)..k:sub(i+1)
+        collect(list,heads[alt],q,off,1,pin)
+      end
+    end
+  end
 end
 local function fragments(q,off,n,hint)
   local k=q.h:sub(off+1,off+n);local list={}
-  local bucket=heads[k]
-  collect(list,bucket,q,off,1)
+  collect_heads(list,k,q,off)
   table.sort(list,better)
   if hint and off==0 and hints[k] then
     local best,score=nil,-1
@@ -206,6 +293,7 @@ end
 -- come from the frozen compounds, not text from the user's applications.
 local function combine(q)
   local n=#q.h
+  if n>16 then return {} end
   if not q.parts and (#q.f<n or q.f[n]=='') then return {} end
   if q.lastshort then return {} end
   local dp={[0]={{score=0}}}
@@ -218,7 +306,7 @@ local function combine(q)
           local x=a[k]
           if not x.partial then
             for _,p in ipairs(dp[j]) do
-              local score=p.score+math.log(x.f+1)-13+math.min(4,x.count)
+              local score=p.score+math.log((x.fuzzy and 0.95 or 1)*x.f+1)-13+math.min(4,x.count)
               if p.x then
                 local key=p.x.w:sub(utf8.offset(p.x.w,-1))..x.w:sub(1,(utf8.offset(x.w,2) or #x.w+1)-1)
                 score=score+0.65*math.log(1+(pairscores[key] or 0))
@@ -239,6 +327,8 @@ local function combine(q)
   return dp[n]
 end
 local function lookup(q,normal,st,ctx)
+  q.fuzzy=ctx:get_option(fuzzy)
+  q.aux=st.aux;q.guide=st.guide
   local list={};local pin=not normal and pins[q.input]
   -- Never re-parse a return-mode abbreviation as ordinary full pinyin, not
   -- even on a miss. Each head key fixes exactly one character position.
@@ -247,9 +337,24 @@ local function lookup(q,normal,st,ctx)
     q.direct=true
     collect(list,full[s],q,0,0,pin)
     if q.t=='' then q.short=true;collect(list,short[s],q,0,2,pin);q.short=nil end
+    if q.fuzzy and #s<=96 then
+      local parts=syllabify(s)
+      if parts and #parts<=16 then
+        for i,py in ipairs(parts) do
+          variants(py,function(other)
+            local spell={table.unpack(parts)};spell[i]=other
+            local alt=table.concat(spell,"'");local start=#list
+            collect(list,full[table.concat(spell)],q,0,0,pin)
+            for j=#list,start+1,-1 do
+              if list[j].py==alt then list[j].fuzzy=true else table.remove(list,j) end
+            end
+          end)
+        end
+      end
+    end
     q.direct=nil
   else
-    collect(list,heads[q.h],q,0,1,pin)
+    collect_heads(list,q.h,q,0,pin)
   end
   table.sort(list,better)
   local r=reading(q,list[1],normal)
@@ -264,13 +369,13 @@ local function lookup(q,normal,st,ctx)
     if not seen[x.w] then seen[x.w]=true;result[#result+1]=x end
   end
   local top=result[1]
-  if top and not top.pin and not top.partial and not top.combined and st.previous and
+  if top and not top.fuzzy and not top.pin and not top.partial and not top.combined and st.previous and
      os.time()-st.time<=15 and ctx:get_option(id..'_context') and not private(ctx) then
     local score,pos=0,1
     for i=1,math.min(5,#result) do
       local x=result[i]
       local v=contexts[st.previous..' '..x.w] or 0
-      if #x.t==#top.t and not x.partial and not x.combined and v>score then score,pos=v,i end
+      if not x.fuzzy and #x.t==#top.t and not x.partial and not x.combined and v>score then score,pos=v,i end
     end
     if pos>1 then table.insert(result,1,table.remove(result,pos)) end
   end
@@ -305,7 +410,7 @@ local function native_row(c,q,keys)
     if d~='' and not choices:find(d,1,true) then return end
     t=t..(d~='' and d or choices~='' and choices:sub(1,1) or '?')
   end
-  local x={py=table.concat(a,"'"),w=c.text,t=t,host=true}
+  local x={py=table.concat(a,"'"),w=c.text,t=t,host=true,sentence=c.type=='sentence'}
   -- A known compound has a stronger reading than its individual characters.
   for _,line in ipairs(full[table.concat(a)] or {}) do
     local known=row(line)
@@ -329,7 +434,9 @@ local function extend(env,seg,q,normal,base)
     query(env.tr,raw,seg,48,function(c)
       if not seen[c.text] then
         local x=native_row(c,q,keys)
-        if x then
+        -- A host sentence is not a dictionary hit. On bare initials let the
+        -- user select a real prefix rather than consuming guesses as a word.
+        if x and not (x.sentence and keys and #q.f==0) then
           if x.pin and not normal then put(x) else extra[#extra+1]=x end
         end
       end
@@ -351,6 +458,7 @@ local function extend(env,seg,q,normal,base)
   -- Leave room for local whole-word combinations when the host supplies
   -- several competing sentence guesses for an out-of-dictionary reading.
   for i=1,math.min(5,#base) do if not base[i].combined then put(base[i]) end end
+  for _,x in ipairs(extra) do if not x.sentence then put(x) end end
   if #q.f==#q.h and base[1] and base[1].combined then put(base[1]);put(base[2]) end
   for _,x in ipairs(extra) do put(x) end
   for _,x in ipairs(base) do put(x) end
@@ -360,12 +468,33 @@ end
 -- A processor and translator get different Lua environments. Bind editor
 -- state to the Rime session, never to a global current composition.
 local sessions,states,serial={}, {},0
-local shared_normal=false
+local function sync(c,k)
+  local on=c:get_option(k)
+  if saved[k]==on then return end
+  saved[k]=on
+  local out={}
+  for name,v in pairs(saved) do out[#out+1]=name..(v and ' 1' or ' 0') end
+  table.sort(out)
+  local file=io.open(root..'options.txt','w')
+  if file then file:write(table.concat(out,'\n'),'\n');file:close()
+  else log.error(id..': cannot save options.txt') end
+  for other in pairs(sessions) do
+    local target=other.engine.context
+    if target:get_option(k)~=on then target:set_option(k,on) end
+  end
+end
 local function state(ctx) return states[ctx:get_property(id..'_session')] end
-local function reset(st) st.pick=nil;st.pending=nil;st.undo={} end
+local function reset(st) st.pick=nil;st.aux={};st.guide=false;st.undo={} end
+local function shape_hint(q,off)
+  local hint=''
+  for i=off+1,#q.h do
+    if q.aux and q.aux[i] then hint=hint..' '..i..':'..q.aux[i]:upper() end
+  end
+  return hint..(q.guide and ' ·辅' or '')
+end
 local function mark(q,normal)
   local s=q.body:gsub('|','│')
-  if q.t~='' then return s..'〔'..q.t..'〕 · 补调' end
+  if q.t~='' then return s..'〔'..q.t..'〕 · 补调'..(#q.f>0 and ' · 补韵 '..#q.f..'/'..#q.h or '') end
   if #q.f>0 then
     return s:sub(1,#s-#q.f[#q.f])..'〔'..q.f[#q.f]..'〕 · 补韵 '..#q.f..'/'..#q.h
   end
@@ -374,10 +503,10 @@ end
 local function comment(x)
   if x.custom then return '短语' end
   local tag=x.pin and '★ ' or x.host and 'CJ ' or x.combined and '组 ' or x.hint and '词头 ' or ''
-  return tag..x.py:gsub("'",' ')..' '..x.t
+  return (x.fuzzy and '模糊 ' or '')..tag..x.py:gsub("'",' ')..' '..x.t
 end
 local function decode(c)
-  if not c or (c.type~=id and c.type~=id..'_part') then return end
+  if not c or (c.type~=id and c.type~=id..'_part' and c.type~=id..'_prefix') then return end
   local py,t=c.comment:match('([a-z][a-z ]*) ([1-5]+)$')
   if not py or #t~=utf8.len(c.text) then return end
   return {w=c.text,t=t,py=py:gsub(' ',"'"),combined=c.comment:find('组',1,true)~=nil or c.comment:find('CJ ',1,true)~=nil}
@@ -387,12 +516,13 @@ local function part_preedit(p,x,off,n)
   -- The tap-safe candidate spans all but the final raw byte; librime appends
   -- that byte to preedit. Keep it with the original input, not the live field.
   local raw=q.input:sub(1,-2):gsub('|','│')
+  if p.prefix then return '首字母 · 前段 '..n..' · '..raw end
   if not p.history then
     -- Prefix alternatives alone do not activate the picker. In particular,
     -- continue showing the actual open final for an unknown whole word.
     local phase=#q.f>0 and ('补韵 '..#q.f..'/'..#q.h..'〔'..q.f[#q.f]..'〕') or '全拼'
     if q.t~='' then phase=phase..' · 补调 '..q.t end
-    return phase..' · '..raw
+    return phase..shape_hint(q,off)..' · '..raw
   end
   local i=math.max(off+1,#q.f)
   local hint=(p.x and p.x.w or '')..'〔'..x.py:gsub("'",' ')..'〕 '..q.h:sub(off+n+1)..' · 分段 '..(off+1)..'/'..#q.h
@@ -401,25 +531,30 @@ local function part_preedit(p,x,off,n)
     hint=hint..' · 补韵 '..i..'/'..#q.h..'〔'..rest..'〕'
   end
   if q.t~='' then hint=hint..' · 调 '..q.t:gsub('%?','-') end
-  return hint..' · '..raw
+  return hint..shape_hint(q,off)..' · '..raw
 end
 local function emit_parts(p,seg,ctx)
   local off=p.x and #p.x.t or 0
   local q=p.q
   if off==#q.h then yield(Candidate(id..'_word',seg.start,seg._end,p.x.w,''));return end
-  local longest=#q.h-math.max(1,off)
+  local longest=math.min(16,#q.h-math.max(1,off))
+  local emitted=false
   for n=longest,1,-1 do
     local seen={}
     for _,x in ipairs(fragments(q,off,n,not private(ctx))) do
       local key=x.w..x.t..x.py
       if not seen[key] then
-        seen[key]=true
+        seen[key]=true;emitted=true
         -- Leave a byte for Rime to prevent a tap from committing a prefix.
-        local c=Candidate(id..'_part',seg.start,seg._end-1,x.w,comment(x))
+        local c=Candidate(id..(p.prefix and '_prefix' or '_part'),seg.start,seg._end-1,x.w,comment(x))
         c.preedit=part_preedit(p,x,off,n)
         yield(c)
       end
     end
+  end
+  if not emitted and (p.history or p.empty) then
+    local c=Candidate(id..'_empty',seg.start,seg._end,'','无匹配 · 退格修改')
+    c.preedit=p.empty or ((p.x and p.x.w or '')..q.h:sub(off+1)..shape_hint(q,off));yield(c)
   end
 end
 function M.T.init(env)
@@ -437,11 +572,17 @@ function M.T.func(input,seg,env)
   local normal=ctx:get_option(mode)
   local list,r=lookup(q,normal,st,ctx)
   list=extend(env,seg,q,normal,list)
-  local pre=ctx.caret_pos==#ctx.input and mark(q,normal) or input
+  local pre=ctx.caret_pos==#ctx.input and (mark(q,normal)..shape_hint(q,0)) or input
+  if #list==0 and (st.guide or next(st.aux)) and not r then
+    local c=Candidate(id..'_empty',seg.start,seg._end,'','无匹配 · 退格修改')
+    c.preedit=pre;yield(c)
+  end
   for _,x in ipairs(list) do
     local c=Candidate(x.custom and id..'_custom' or id,seg.start,seg._end,x.w,comment(x));c.preedit=pre;yield(c)
   end
-  if r and (normal or #q.f>0) then emit_parts({q=r},seg,ctx) end
+  if r and (normal or #q.f>0 or #list==0) then
+    emit_parts({q=r,prefix=not normal and #q.f==0 and q.t=='',empty=#list==0 and (st.guide or next(st.aux)) and pre},seg,ctx)
+  end
 end
 
 local tapped
@@ -450,22 +591,21 @@ function M.P.init(env)
   local ctx=env.engine.context
   local st={key=tostring(serial)};reset(st);env.st=st
   states[st.key]=st;sessions[env]=true
-  ctx:set_property(id..'_session',st.key);ctx:set_option(mode,shared_normal)
-  env.sel=ctx.select_notifier:connect(function(c) tapped(c,st) end)
+  ctx:set_property(id..'_session',st.key);configure()
+  for k,v in pairs(defaults) do
+    if saved[k]~=nil then v=saved[k] end
+    ctx:set_option(k,v)
+  end
+  env.sel=ctx.select_notifier:connect(function(c) tapped(c,st,env.engine) end)
   env.edit=ctx.update_notifier:connect(function(c)
     if c.input=='' then reset(st) end
   end)
   env.opts=ctx.option_update_notifier:connect(function(c,k)
-    if k==mode or k=='ascii_mode' or k==id..'_private' or k==id..'_context' or k==id..'_local' or k=='_cyime_incognito' or k=='private_mode' or k=='_no_learning' then
+    if defaults[k]~=nil then sync(c,k) end
+    if st.pick and k==fuzzy then st.pick.q.fuzzy=c:get_option(k) end
+    if defaults[k]~=nil or k=='ascii_mode' or k=='_cyime_incognito' or k=='private_mode' or k=='_no_learning' then
       st.previous=nil;st.before=nil;st.last=nil
       if k==mode or k=='ascii_mode' then reset(st) end
-      if k==mode and c:get_option(mode)~=shared_normal then
-        shared_normal=c:get_option(mode)
-        for other in pairs(sessions) do
-          local target=other.engine.context
-          if target:get_option(mode)~=shared_normal then target:set_option(mode,shared_normal) end
-        end
-      end
       if c.input~='' then c:refresh_non_confirmed_composition() end
     end
   end)
@@ -489,12 +629,12 @@ local function begin_pick(ctx,st,q,normal)
   local list,r=lookup(q,normal,st,ctx)
   if not r then r=reading(q,list[1],normal) end
   if not r then return end
-  for i=1,#r.h do if not fragments(r,i-1,1,false)[1] then return end end
+  for i=1,math.max(#r.f,#r.t,r.parts and #r.h or 0) do if not fragments(r,i-1,1,false)[1] then return end end
   return {q=r,history={}}
 end
 -- Final arrays are copy-on-write. Keep the original Rime input stable so
 -- candidate taps and F-to-exit still operate on the same composition.
-local function snapshot(p) p.history[#p.history+1]={x=p.x,t=p.q.t,f=p.q.f} end
+local function snapshot(p) p.history[#p.history+1]={x=p.x,t=p.q.t,f=p.q.f,aux=p.q.aux,guide=p.q.guide} end
 local function edit_final(p,ch)
   local q=p.q
   if q.parts then return end -- ordinary pinyin already has fixed syllables
@@ -505,12 +645,13 @@ local function edit_final(p,ch)
   for i=#fields+1,off do fields[i]='' end
   local i=math.max(off+1,#fields)
   if ch=='' then
-    if #fields>off and fields[i]=='' then return end
+    if #fields>off and fields[i]=='' and not q.aux[i] then return end
+    if #fields==off and q.aux[i] then fields[i]='' end
     i=#fields+1
   end
   if i>#q.h then return end
   fields[i]=(fields[i] or '')..ch
-  local trial={h=q.h,f=fields,t=q.t,fragment=true}
+  local trial={h=q.h,f=fields,t=q.t,fragment=true,aux=q.aux,fuzzy=q.fuzzy}
   -- A boundary closes the previous field exactly. Reject impossible input
   -- without hiding the only menu or adding a spurious undo step.
   local check=ch=='' and i>off+1 and i-1 or i
@@ -521,23 +662,31 @@ local function append_part(ctx,st,c,q,normal)
   local x=decode(c)
   local p=st.pick or (q and begin_pick(ctx,st,q,normal))
   if not p or not x or (p.x and #p.x.t or 0)+#x.t>#p.q.h then return end
-  snapshot(p);p.x=join(p.x,x)
+  snapshot(p);p.q.guide=false;p.x=join(p.x,x)
   return p
 end
-tapped=function(ctx,st)
+local function accept_prefix(ctx,st,engine,c,raw)
+  local x=decode(c);if not x or #x.t>=#raw then return end
+  local tail=raw:sub(#x.t+1)
+  ctx:clear();engine:commit_text(x.w)
+  if not private(ctx) then learn(st,x) end
+  ctx:push_input(tail)
+end
+tapped=function(ctx,st,engine)
   local raw=ctx.input
   if raw=='' then return end
   local segments=ctx.composition:toSegmentation()
   if segments.size<2 then return end
   local c=segments:get_at(0):get_selected_candidate()
+  if c and c.type==id..'_prefix' then accept_prefix(ctx,st,engine,c,raw);return end
   if not c or c.type~=id..'_part' then return end
   local p=append_part(ctx,st,c,parse(raw),ctx:get_option(mode))
   if not p then return end
-  local undo=st.undo
-  ctx:clear();st.pick=p;st.undo=undo;ctx:push_input(raw)
+  local undo,aux,guide=st.undo,st.aux,st.guide
+  ctx:clear();st.pick=p;st.undo=undo;st.aux=aux;st.guide=guide;ctx:push_input(raw)
   if #p.x.t==#p.q.h then ctx:commit() end
 end
-local function choose(ctx,st,code,q,normal)
+local function choose(ctx,st,engine,code,q,normal)
   local number=code>=49 and code<=53
   if code~=32 and code~=65293 and not number then return false end
   if not ctx:has_menu() then return number end
@@ -545,6 +694,7 @@ local function choose(ctx,st,code,q,normal)
   if number then pos=pos-pos%5+code-49 end
   local c=seg:get_candidate_at(pos)
   if not c then return number end
+  if c.type==id..'_prefix' then accept_prefix(ctx,st,engine,c,q.input);return true end
   if c.type~=id..'_part' then
     if number then seg.selected_index=pos;ctx:commit() end
     return number
@@ -557,7 +707,7 @@ local function choose(ctx,st,code,q,normal)
   return true
 end
 local function edit(ctx,st,input)
-  st.undo[#st.undo+1]={old=ctx.input,new=input}
+  st.undo[#st.undo+1]={old=ctx.input,new=input,aux=st.aux,guide=st.guide}
   ctx.input=input;ctx.caret_pos=#input
 end
 local function allow_tone(ctx,st,q,normal,digit)
@@ -566,7 +716,7 @@ local function allow_tone(ctx,st,q,normal,digit)
   local list,r=lookup(nextq,normal,st,ctx)
   if #list>0 then return true end
   if r and #q.f>0 then
-    for i=1,#r.h do if not fragments(r,i-1,1,false)[1] then return false end end
+    for i=1,math.max(#r.f,#r.t) do if not fragments(r,i-1,1,false)[1] then return false end end
     return true
   end
   return false
@@ -584,6 +734,49 @@ local function topup(q,x,ch)
     end
   end
   return true
+end
+-- Full-pinyin finals vary in length. Do not intercept valid extensions.
+local function finished(q,i,ch)
+  local field=q.f[i]
+  if not field or field=='' then return false end
+  local complete=false
+  for py in pairs(syllables) do
+    if py:sub(1,1)==q.h:sub(i,i) then
+      local extended=wanted(py,field..ch)
+      if py:sub(1,#extended)==extended then return false end
+      if wanted(py,field)==py then complete=true end
+    end
+  end
+  return complete
+end
+local function auxiliary(ctx,st,p,q,ch,shift)
+  if not p and #q.f==0 then return false end
+  local owner=p and p.q or st
+  local off=p and p.x and #p.x.t or 0
+  if p then q=p.q end
+  local i=math.max(off+1,#q.f)
+  if i>#q.h then return false end
+  local toggle=ch==':' or (shift and ch==';')
+  local code=ch:lower()
+  if not toggle and not code:match('^%l$') then return false end
+  if not toggle and not shift and not owner.guide then
+    local auto=ctx:get_option(second)
+    local prefix=owner.aux[i]
+    if prefix then
+      -- A single phone Shift can start a shape (Yu). Continue only while
+      -- the next letter still matches an actual shape at this position.
+      local trial={input=q.input,fragment=true,h=q.h,t=q.t,f=q.f,parts=q.parts,lastshort=q.lastshort,fuzzy=ctx:get_option(fuzzy),aux={[i]=prefix..code}}
+      if not fragments(trial,i-1,1,false)[1] then return false end
+    elseif not auto or not finished(q,i,code) then return false end
+  end
+  if p then snapshot(p) else
+    st.undo[#st.undo+1]={old=ctx.input,new=ctx.input,aux=st.aux,guide=st.guide}
+  end
+  if toggle then owner.guide=not owner.guide else
+    local copy={};for j,v in pairs(owner.aux) do copy[j]=v end
+    copy[i]=(copy[i] or '')..code;owner.aux=copy
+  end
+  ctx:refresh_non_confirmed_composition();return true
 end
 function M.P.func(key,env)
   if key:release() then return 2 end
@@ -624,18 +817,22 @@ function M.P.func(key,env)
     if p then st.pick=nil else st.pick=begin_pick(ctx,st,q,normal) end
     ctx:refresh_non_confirmed_composition();return 1
   end
-  if choose(ctx,st,code,q,normal) then return 1 end
+  if not digit and cap~='L' and auxiliary(ctx,st,p,q,ch,shift) then return 1 end
+  if code==32 or code==65293 or (code>=49 and code<=53) then
+    local c=ctx:get_selected_candidate();if c and c.type==id..'_empty' then return 1 end
+  end
+  if choose(ctx,st,env.engine,code,q,normal) then return 1 end
   if p then
     if code==65288 then
       local old=table.remove(p.history)
-      if old then p.x=old.x;p.q.t=old.t;p.q.f=old.f else st.pick=nil end
+      if old then p.x=old.x;p.q.t=old.t;p.q.f=old.f;p.q.aux=old.aux;p.q.guide=old.guide else st.pick=nil end
     elseif digit then
       local off=math.max(p.x and #p.x.t or 0,#p.q.t)
       if off<#p.q.h then
         snapshot(p);p.q.t=p.q.t..string.rep('?',off-#p.q.t)..digits[digit]
         if not fragments(p.q,off,1,false)[1] then p.q.t=table.remove(p.history).t end
       end
-    elseif cap=='L' or code==0xff09 then edit_final(p,'')
+    elseif cap=='L' or code==0xff09 then edit_final(p,'');p.q.guide=false
     elseif not shift and ch:match('%l') then edit_final(p,ch)
     elseif code==45 or code==61 or (code>=65361 and code<=65366) then return 2
     else return 1 end
@@ -644,12 +841,12 @@ function M.P.func(key,env)
   if ctx.caret_pos~=#s then return 2 end
   if code==65288 then
     local last=st.undo[#st.undo]
-    if last and last.new==s then table.remove(st.undo);ctx.input=last.old;ctx.caret_pos=#last.old;return 1 end
+    if last and last.new==s then table.remove(st.undo);st.aux=last.aux;st.guide=last.guide;ctx.input=last.old;ctx.caret_pos=#last.old;ctx:refresh_non_confirmed_composition();return 1 end
     return 2
   end
   local suffix=s:sub(#q.body+1)
   if code==0xff09 or cap=='L' then
-    if not normal and #q.f<#q.h and q.body:sub(-1)~='|' then edit(ctx,st,q.body..'|'..suffix) end
+    if not normal and #q.f<#q.h and (q.body:sub(-1)~='|' or st.aux[#q.f]) then edit(ctx,st,q.body..'|'..suffix);st.guide=false;ctx:refresh_non_confirmed_composition() end
     return 1
   end
   if digit then
@@ -668,7 +865,7 @@ function M.P.func(key,env)
     if not normal and x and (shift or (not ctx:get_option(id..'_manual') and topup(q,x,ch))) then
       ctx:commit();ctx:push_input(ch);return 1
     end
-    if suffix~='' then
+    if suffix~='' or #q.f>0 then
       if #q.f>0 then edit(ctx,st,q.body..ch..suffix) end
       return 1
     end

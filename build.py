@@ -15,7 +15,7 @@ notices = (
     'LICENSE-pinyin-data.txt', 'LICENSE-phrase-pinyin-data.txt', 'LICENSE-Unicode.txt',
     'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt',
 )
-files = [schema, package / 'xime.custom.yaml', package / f'{name}.txt', module, manual,
+files = [schema, package / 'xime.custom.yaml', package / f'{name}.txt', module, manual, docs / '全复码配置.html',
          *(docs / n for n in notices)]
 for path in files:
     if not path.is_file() or not path.stat().st_size:

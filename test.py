@@ -8,6 +8,7 @@ import ctypes as c
 import os
 import string
 import tempfile
+from itertools import permutations
 from contextlib import contextmanager
 from pathlib import Path
 from zipfile import ZipFile
@@ -63,7 +64,7 @@ def check_archive(root):
     archive = HERE / f'全复码-PE-{version}.zip'
     module = f'lua/{NAME}.lua'
     manual = f'{DOCS}/手机使用说明.md'
-    runtime = [schema, f'{NAME}.txt', module, 'xime.custom.yaml', manual,
+    runtime = [schema, f'{NAME}.txt', module, 'xime.custom.yaml', manual, f'{DOCS}/全复码配置.html',
                *(f'{DOCS}/{file}' for file in NOTICES)]
     generated = [f'{entry}.schema.yaml' for entry in ENTRIES[1:]]
     with ZipFile(archive) as z:
@@ -128,9 +129,9 @@ def check_compiled(root, version):
             assert config[section] == main[section], (entry, section)
         assert config['engine']['processors'][0] == f'lua_processor@*{NAME}*P', entry
         assert f'lua_translator@*{NAME}*T' in config['engine']['translators'], entry
-        switches = {s['name']: s['reset'] for s in config['switches']}
-        for option in ('normal', 'private', 'manual', 'context', 'local'):
-            assert switches[NAME + '_' + option] == int(option == 'context'), (entry, option)
+        switches = {s['name']: s.get('reset') for s in config['switches']}
+        for option in ('normal', 'private', 'manual', 'context', 'local','fuzzy','second_aux'):
+            assert switches[NAME + '_' + option] is None, (entry, option)
         assert config['translator']['prism'] == NAME and config['translator']['dictionary'] == 'rime_ice'
         assert config['custom_phrase']['user_dict'] == 'custom_phrase'
         assert 'cylm_model.lm' in raw and 't9_rerank' in raw, entry
@@ -302,7 +303,9 @@ def check_pure(s, entry):
                     'dabuchu', 'jisuanji', 'quanfuma', 'rengongzhineng', 'wusongpinyin'):
             text, pre, page = send(raw)
             assert not text and '全拼' not in pre, (entry, raw, text, pre)
-            assert PHRASE not in page and all(len(w) == len(raw) for w in page), (entry, raw, page)
+            assert PHRASE not in page and all(0 < len(w) <= len(raw) for w in page), (entry, raw, page)
+            if set(raw) & set('iuv'):
+                assert not page, (entry, raw, page)
         assert send('ma')[2] and all(len(w)==2 for w in send('ma6')[2])
         assert all(len(w)==1 for w in send('mLa')[2])
         # Syllabifiable ma is still two independent positions in the picker.
@@ -323,10 +326,39 @@ def check_pure(s, entry):
     print(entry, 'pure return vs explicitly selected full pinyin, local and host PASS', flush=True)
 
 
+def long_initials(s, entry):
+    raw = ('qfmjsjrgznabcdefg' * 16)[:257]
+    for local in (True, False):
+        s.option('local', local)
+        for head in 'abcdefghjklmnopqrstwxyz':
+            text, pre, page = s.send(head)
+            assert not text and page and all(page), (head, pre, page)
+        assert s.send('qfmjsj')[2][0] == '全复码'
+        assert s.tap(0) == '全复码' and '〔jsj〕' in s.view()[0]
+        s.send('')
+        for i, ch in enumerate(raw, 1):
+            text, pre, page = s.send(ch, clear=False)
+            assert not text and raw[:i] in pre and page and all(page), (entry, i, pre, page)
+            if i in (17, 33, 257):
+                assert '前段' in pre and page[0] == '全复码', (i, pre, page)
+                back = s.send('\b', clear=False)
+                assert not back[0] and raw[:i-1] in back[1] and back[2], (i, back)
+                assert s.send(ch, clear=False) == (text, pre, page)
+        for pick in ('1', ' ', None):
+            s.send(raw)
+            text = s.tap(0) if pick is None else s.send(pick, clear=False)[0]
+            pre, page = s.view()
+            assert text == '全复码' and pre.endswith(raw[3:]) and page[0] == '计算机', (pick, text, pre, page)
+            assert s.send('b\b', clear=False) == ('', pre, page)
+            assert s.tap(0) == '计算机'
+    print(entry, 'Initials 1..257, backspace, prefix number, space and tap PASS', flush=True)
+
+
 def check_entry(s, entry):
     s.select(entry)
     send = s.send
     check_pure(s, entry)
+    long_initials(s, entry)
     for raw in ('qfm', 'qfmLuanLuLa'):
         s.choose(raw, '全复码')
     assert send(COMPUTER + 'w')[:2] == ('计算机', '〔w〕 · 首字母')
@@ -427,7 +459,9 @@ def check_host(s):
 
 def check_learning(s, root):
     send = s.send
-    assert not list(root.glob(f'{NAME}.*.txt')), 'private mode wrote personal records'
+    def records_written():
+        return [p for p in root.glob(f'{NAME}.*.txt') if p.name!=NAME+'.options.txt']
+    assert not records_written(), 'private mode wrote personal records'
     s.option('local', True)
     s.option('private', False)
     s.lib.RimeSetOption(s.sid, b'_cyime_incognito', 1)
@@ -435,10 +469,10 @@ def check_learning(s, root):
     assert send('mLa2')[0] == page[1] and send('mLa')[2] == page
     assert send('mLa_@')[2] == page
     assert send(AI + 'F1R1')[0] == '人工智能'
-    assert not list(root.glob(f'{NAME}.*.txt')), 'CJIME incognito wrote personal records'
+    assert not records_written(), 'CJIME incognito wrote personal records'
     s.lib.RimeSetOption(s.sid, b'_cyime_incognito', 0)
     assert send('adlaFanLeLi1LanQ\x1b') == EMPTY
-    assert not list(root.glob(f'{NAME}.*.txt')), 'cancelled picker learned'
+    assert not records_written(), 'cancelled picker learned'
     assert send('adlaFanLeLi1LanQ1') == ('安德里安', '', [])
     assert "an'de'li'an 1231 安德里安 1" in (root / f'{NAME}.words.txt').read_text('utf8')
     assert send('adla')[2][0] == '安德里安'
@@ -474,6 +508,51 @@ def check_learning(s, root):
     print('Private + CJIME incognito, learning, pin/unpin, context, Ctrl+J and 4-entry sharing PASS')
 
 
+def integrated(s,root):
+    opts=dict(normal=True,manual=True,context=False,private=True,local=True,fuzzy=True,second_aux=True)
+    def get(k):return bool(s.lib.RimeGetOption(s.sid,(NAME+'_'+k).encode()))
+    for entry in ENTRIES:
+        for k,v in opts.items():s.option(k,v)
+        s.lib.RimeClearComposition(s.sid)
+        assert s.lib.RimeSelectSchema(s.sid,entry.encode())
+        assert all(get(k)==v for k,v in opts.items()),entry
+        assert s.send('lihao')[2][:2] == ['你好', '利好']
+        assert s.send('zaoyuan')[2][:2] == ['枣园', '招远']
+        assert s.send('zhaoyuan')[2][:2] == ['招远', '枣园']
+        s.choose('lihao','你好');s.option('normal',False)
+        assert s.send('lhLiLao')[2][:2] == ['你好', '利好']
+        for auto in (False, True):
+            s.option('second_aux', auto)
+            for order in permutations(('i', 'Yu', 'R')):
+                for start in ('jsjL', 'jsjF'):
+                    raw = start + ''.join(order)
+                    text, pre, page = s.send(raw)
+                    assert not text and '1:YU' in pre and '4' in pre and 'i' in pre and page[0] == ('计算' if 'F' in start else '计算机'), (raw, pre, page)
+                    assert s.send('\b', clear=False) == s.send(raw[:-1]), raw
+            for form in CAPS:
+                assert s.send('jsjLiYuRLuanVcRLiMjQ1', uppercase=form) == ('计算机', '', [])
+                assert s.send('rgznFPdWenLQHhong1OvRiLSbWeng1', uppercase=form) == ('人工智能', '', [])
+        print(entry, 'Six tone/final/shape orders, Shift once, undo, fuzzy frequency and exact ties PASS')
+        s.choose('jsjLiyuLuanvcLimj','计算机');s.option('second_aux',False)
+        for local in (True,False):
+            s.option('local',local)
+            s.choose('jsjLYU','计算机');s.choose('jsjLi:yu:LuanVCLiMJ','计算机')
+            assert '计算机' not in s.send('jsjLiYX')[2]
+            s.choose('jsjLiYX\bU','计算机');s.choose('lhLi:re:Lao88','你好')
+            page=s.send('rgzlFen:pd:Long:hh:')[2]
+            assert '人工' in page and not s.tap(page.index('人工'))
+            assert '智能' in s.send('i:ov:Leng:sb:9',clear=False)[2],s.view()
+            s.option('fuzzy',False);assert '智能' not in s.view()[1],s.view()
+            s.option('fuzzy',True);assert s.tap(s.view()[1].index('智能'))=='人工智能'
+    (root/(NAME+'.settings.txt')).write_text('aux 计 yj\nfuzzy en_eng\n',encoding='utf8')
+    s.select(NAME);s.choose('jsjLYJ','计算机')
+    assert '计算机' not in s.send('jsjLYU')[2]
+    s.choose('rgLengLong','人工')
+    assert '你好' not in s.send('lhLi:re:Lao')[2]
+    assert set((root/(NAME+'.options.txt')).read_text().splitlines())=={NAME+'_'+k+' '+str(int(get(k))) for k in opts}
+    print('All 4 entries: option sharing, fuzzy + shape, tap, host isolation and overrides PASS')
+
+
 def main():
     if not __debug__:
         raise SystemExit('Run without -O: these tests require assertions.')
@@ -491,6 +570,7 @@ def main():
             check_core(s)
             check_host(s)
             check_learning(s, root)
+            integrated(s,root)
     print('PASS 全复码 PE', version, 'ZIP + isolated librime; Android touch/rendering not tested')
 
 
