@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_pyjj_huishou_pe_std
-  name: 回音码·PE·标准26键
-  version: '0.1.7'
+  name: 回音码·PE·标准26键 0.1.8 正式版
+  version: '0.1.8'
   language: zh
   input_scheme: external
   author: [逸筱墨]
@@ -24,10 +24,12 @@ switches:
     states: [精确音, 模糊音]
   - name: mortis_pyjj_huishou_pe_second_aux
     states: [顺补韵母, 二键转辅]
+  - name: mortis_pyjj_huishou_pe_pure_first
+    states: [声韵优先, 纯简拼优先]
 engine:
-  processors: ['lua_processor@*mortis_pyjj_huishou_pe_std*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
+  processors: ['lua_processor@*mortis_pyjj_huishou_pe_std_v0_1_8*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
-  translators: ['lua_translator@*mortis_pyjj_huishou_pe_std*T', punct_translator]
+  translators: ['lua_translator@*mortis_pyjj_huishou_pe_std_v0_1_8*T', punct_translator]
 speller:
   alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
   initials: abcdefghijklmnopqrstuvwxyz
