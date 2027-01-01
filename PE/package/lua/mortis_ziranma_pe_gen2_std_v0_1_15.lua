@@ -1,4 +1,4 @@
--- 墨然回首 0.1.14 | 墨提斯·自然码·回首（Mortis·自然码·回首）
+-- 墨然回首 0.1.15 | 墨提斯·自然码·回首（Mortis·自然码·回首）
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 -- Separate history from the desktop scheme.
@@ -260,7 +260,7 @@ local preferred={1,2,3,2,3,3}
 -- Count syllables, not keys. Keep these words available as internal fragments.
 -- Suppress speculative five/six-syllable splits, not a complete set of
 -- initials. A saved word must not require an explicit lock to be found.
-local function candidate_length(n,letters) return n==letters or (n~=5 and n~=6) end
+local function candidate_length(n,letters) return n==letters or (n~=5 and n~=6) or (letters~=nil and letters==2*n) end
 local cached=0
 local function lookup(input,normal,locked)
   local ckey=locked and (locked..':'..input) or (normal and ('N:'..input) or input)
@@ -601,6 +601,7 @@ end
 -- the frontend. Never rewrite the imported settings or store compositions.
 local sessions=setmetatable({}, {__mode='k'})
 local fuzzy_key,second_key=id..'_fuzzy',id..'_second_aux'
+local pure_key=id..'_pure_first'
 local options={[mode_key]=false,[context_key]=true,[id..'_private']=false,
   [id..'_manual']=false,[id..'_local']=false,[fuzzy_key]=false,[second_key]=false}
 local saved,source={},nil
@@ -711,7 +712,17 @@ local function encode(a,b)
   return 'mpe'..letter(x)..letter(y)..letter(z)..letter(11+3*x+5*y+7*z)
 end
 
-  local base,edits={},{}
+  local base,edits,suspended,digital={},{},{},{}
+  -- v1 numeric rows remain shared. D rows shadow one action only in digit mode.
+  -- A string is an explicit list, including the empty list (not a reset).
+  local function copy(t)
+    local out={};for k,v in pairs(t) do out[k]=v end;return out
+  end
+  local function effective(change,force,overlay)
+    local work=copy(change)
+    if force then for i,v in pairs(overlay) do work[i]=v end end
+    return work
+  end
   local file=rime_api.get_user_data_dir()..'/'..id..'.pe-bindings.txt'
   -- Keep both the imported settings and the user's overrides intact.
   local toneFile=root..'digit-mode.txt'
@@ -720,35 +731,82 @@ end
   local function merge(change,force)
     local map,owners={},{}
     for i,a in ipairs(actionNames) do
-      local value=symbols[change[i]] or base[a] or actions[a]
+      local value=type(change[i])=='string' and change[i] or symbols[change[i]] or base[a] or actions[a]
       if force and tonePair(a) then
         local digit=a:sub(-1);value=a:match('^tone') and digit or 'Ctrl+'..digit
       end
       for k in value:gmatch('%S+') do
-        if map[k] then return nil,k..' 冲突：'..owners[k]..' / '..titles[i] end
+        if map[k] then return nil,k..' 冲突：'..owners[k]..' / '..titles[i],map[k],a end
         map[k]=a;owners[k]=titles[i]
       end
     end
     return map
   end
+  -- Keep stale overrides on disk. Suspend only the entries implicated in
+  -- a collision, then check again in case a restored default has an owner.
+  local function resolve(change,force,skip)
+    local work,held={},{}
+    for i,k in pairs(change) do
+      if skip and skip[i] then held[i]=true else work[i]=k end
+    end
+    for pass=1,#actionNames+1 do
+      local map,err,left,right=merge(work,force)
+      if map then return map,nil,held,work end
+      local changed=false
+      for i,a in ipairs(actionNames) do
+        if work[i] and (a==left or a==right) and not (force and tonePair(a)) then
+          work[i]=nil;held[i]=true;changed=true
+        end
+      end
+      if not changed then return nil,err end
+    end
+    return nil,'绑定未收敛'
+  end
+  local function loadMap(change,force,overlay)
+    local map,err,held=resolve(change,false)
+    if not map or not force then return map,err,held end
+    local skip=copy(held)
+    for i in pairs(overlay) do skip[i]=nil end
+    return resolve(effective(change,true,overlay),true,skip)
+  end
+  local function warning(held)
+    local labels={}
+    for i,name in ipairs(titles) do if held[i] then labels[#labels+1]=name end end
+    return #labels>0 and (' · 暂停冲突项：'..table.concat(labels,'、')) or ''
+  end
   function phone.load(initial)
-    base=initial; edits={};phone.blocked=nil
+    base=initial; edits={};digital={};suspended={};phone.blocked=nil
     local f=io.open(file,'rb')
     if f then
       for line in f:lines() do
-        local i,k=line:match('^(%d+) (%d+)%s*$');i,k=tonumber(i),tonumber(k)
-        if not actionNames[i] or not symbols[k] or edits[i] then phone.blocked='配置损坏';break end
-        edits[i]=k
+        local i,k=line:match('^(%d+) (%d+)%s*$')
+        if i then
+          i,k=tonumber(i),tonumber(k)
+          if not actionNames[i] or not symbols[k] or edits[i] then phone.blocked='配置损坏';break end
+          edits[i]=k
+        else
+          local scope,num,list=line:match('^([SD]) (%d+):(.*)$')
+          local dest=scope=='D' and digital or edits
+          i=tonumber(num)
+          if not actionNames[i] or dest[i] or (scope=='D' and tonePair(actionNames[i])) then phone.blocked='配置损坏';break end
+          local seen,values={},{}
+          for key in list:gmatch('%S+') do
+            if not allowed(key) or seen[key] or (actionNames[i]:match('^tone') and key:match('^[67890]$')) then phone.blocked='配置损坏';break end
+            seen[key]=true;values[#values+1]=key
+          end
+          if phone.blocked then break end
+          dest[i]=table.concat(values,' ')
+        end
       end
       f:close()
     end
     local mode=io.open(toneFile,'rb')
     forceDigits=mode and mode:read(1)=='1' or false
     if mode then mode:close() end
-    local map,err=merge(edits,forceDigits)
-    if not map and forceDigits then forceDigits=false;map,err=merge(edits,false) end
+    local map,err,held=loadMap(edits,forceDigits,digital)
+    if not map and forceDigits then forceDigits=false;map,err,held=loadMap(edits,false,digital) end
     phone.blocked=phone.blocked or err
-    if not phone.blocked then keys=map end
+    if not phone.blocked then keys=map;suspended=held end
   end
   local function saveVerified(file,body)
     local tmp=file..'.new'
@@ -763,27 +821,71 @@ end
     if os.rename(tmp,file) then return true end
     os.rename(old,file);return false
   end
-  local function saveEdits(change)
+  local function saveEdits(change,overlay)
     local rows={}
-    for i=1,#actionNames do if change[i] then rows[#rows+1]=i..' '..change[i]..'\n' end end
+    for i=1,#actionNames do
+      local v=change[i]
+      if type(v)=='number' then rows[#rows+1]=i..' '..v..'\n'
+      elseif v then rows[#rows+1]='S '..i..':'..v..'\n' end
+      if overlay[i] then rows[#rows+1]='D '..i..':'..overlay[i]..'\n' end
+    end
     return saveVerified(file,table.concat(rows))
   end
+  local loadedVersion='0.1.15' -- actual Lua build, independent of host metadata
   local function decode(s)
+    if s=='mpeinfo' then return -4,0 end
+    if s=='mpepure' then return -3,0 end
     if s=='mpetone' then return -1,0 end
+    if s=='mpeview' then return -2,1 end
+    local a,b=s:match('^mpek([ab])([a-z])u$')
+    if a then local n=(a:byte()-97)*26+b:byte()-96;if titles[n] then return -2,n end end
     if #s~=7 or s:sub(1,3)~='mpe' or not s:match('^%l+$') then return end
     local v=(s:byte(4)-97)*676+(s:byte(5)-97)*26+s:byte(6)-97
     local i,k=math.floor(v/64),v%64
     if encode(i,k)==s and (v==0 or (actionNames[i] and (symbols[k] or k==0))) then return i,k end
   end
   local state=id..'_status'
+  local cursor=state..'_cursor'
+  local function listFor(i)
+    local list={}
+    for key,a in pairs(keys) do if a==actionNames[i] then list[#list+1]=key end end
+    table.sort(list);return list
+  end
+  local function label(k) return k==',' and '，(,)' or k=='.' and '。(.)' or k end
+  local function selection(ctx,start)
+    local a,b,c=(ctx:get_property(cursor) or ''):match('^(%d+):(%d+):(.*)$')
+    local i,j=tonumber(a) or start,tonumber(b) or 1
+    local list=listFor(i)
+    return i,j,list,c or ''
+  end
+  local function view(ctx,start)
+    local i,j,list,pending=selection(ctx,start)
+    local key=list[j];local title=titles[i]
+    if pending~='' then return '解绑 '..title..' '..label(pending)..'？y是 n否' end
+    local page={}
+    for n,v in ipairs(list) do page[n]=n==j and '〔'..label(v)..'〕' or label(v) end
+    local text=table.concat(page,' ')
+    if #text>23 and key then text=j..'/'..#list..' 〔'..label(key)..'〕' end
+    local fixed=forceDigits and tonePair(actionNames[i])
+    return title..' '..(key and text or '未绑定')..(fixed and ' · 数字预设' or key and ' x解绑' or '')..' · ad换项 ws选键 n退出'
+  end
   function phone.render(ctx,input,seg)
     if input~=ctx.input then return false end
     local i,k=decode(input);if not i then return false end
     local msg=ctx:get_property(state) or ''
+    if i==-4 then msg=schemeTitle..' '..loadedVersion..' 正式版 · Lua · n退出' end
+    if msg=='' and i==-3 then
+      msg=(ctx:get_option(pure_key) and '临时切至声韵优先' or '临时切至纯简拼优先')..' · y 确认 n 取消'
+    end
+    if msg=='' and i==-2 then msg=view(ctx,k) end
     if msg=='' then
       local action=i==-1 and (forceDigits and '恢复原键位' or '启用 1–5 补调') or
-        (i==0 and '撤销全部改键' or titles[i]..' → '..(symbols[k] or '还原'))
-      msg=schemeTitle..' · '..action..' · y 确认 n 取消'
+        (i==0 and '撤销全部改键' or titles[i]..' → '..(symbols[k] and label(symbols[k]) or '还原'))
+      local owner=keys[symbols[k]]
+      if i>0 and owner and owner~=actionNames[i] then
+        for n,name in ipairs(actionNames) do if name==owner then action=label(symbols[k])..' 已属'..titles[n]..' · 先解绑';break end end
+      end
+      msg=action..' · '..schemeTitle..warning(suspended)..' · y 确认 n 取消'
     end
     -- Present the instruction in a non-committing partial candidate. Do not
     -- rely on optional comments. Mirror the notice in preedit as well.
@@ -795,32 +897,82 @@ end
   function phone.process(ctx,s,key)
     local i,k=decode(s);if not i then return false end
     if (ctx:get_property(state) or '')~='' then ctx:clear();return true end
-    if key=='n' or key=='Escape' or key=='BackSpace' or key=='Space' or key=='Enter' then ctx:clear();return true end
-    if key~='y' then return false end
     local function finish(msg) ctx:set_property(state,msg..' · 退格退出');ctx:refresh_non_confirmed_composition();return true end
-    if i~=0 and phone.blocked then return finish(phone.blocked..'，请先全部还原') end
+    if key=='n' or key=='Escape' or key=='BackSpace' or key=='Space' or key=='Enter' then ctx:clear();return true end
+    if i==-4 then return true end -- read-only; never confirm a change
+    if i==-3 then
+      if key~='y' then return true end
+      local value=not ctx:get_option(pure_key)
+      ctx:set_option(pure_key,value)
+      return finish((value and '纯简拼优先' or '声韵优先')..' · 临时，常用请在方案菜单设置')
+    end
+    local removal
+    if i==-2 then
+      local n,j,list,pending=selection(ctx,k)
+      local function show(a,b,c)
+        ctx:set_property(cursor,a..':'..b..':'..(c or ''));ctx:refresh_non_confirmed_composition();return true
+      end
+      if pending~='' then
+        if key~='y' then return true end
+        if list[j]~=pending then return finish('键位已变化，请重查') end
+        table.remove(list,j);removal=table.concat(list,' ');i=n;k=0
+      elseif key=='a' or key=='d' then return show((n-1+(key=='a' and -1 or 1))%#titles+1,1)
+      elseif #list>0 and (key=='w' or key=='s') then return show(n,(j-1+(key=='w' and -1 or 1))%#list+1)
+      elseif key=='x' and list[j] then
+        if forceDigits and tonePair(actionNames[n]) then return finish('数字预设，先切回普通模式') end
+        return show(n,j,list[j])
+      else return true end
+    elseif key~='y' then return false end
+    if phone.blocked then return finish(phone.blocked..'，未写入') end
     if i==-1 then
-      local map,err=merge(edits,not forceDigits);if not map then return finish(err) end
+      local map,err,held=loadMap(edits,not forceDigits,digital);if not map then return finish(err) end
+      for n in pairs(held) do
+        if not suspended[n] then return finish('数字补调与'..titles[n]..'冲突，请先还原该项') end
+      end
       local ok,done=pcall(saveVerified,toneFile,forceDigits and '0' or '1')
       if not ok or not done then return finish('未保存，检查写入权限') end
-      forceDigits=not forceDigits;keys=map
-      return finish(forceDigits and '已启用 1–5 补调' or '已恢复原键位')
+      forceDigits=not forceDigits;keys=map;suspended=held
+      return finish((forceDigits and '已启用 1–5 补调' or '已恢复原键位')..warning(held))
     end
-    local nextEdit={}
+    local nextEdit,overlay={},{}
     if i~=0 then
-      for a,b in pairs(edits) do nextEdit[a]=b end
+      nextEdit,overlay=copy(edits),copy(digital)
       local name=actionNames[i]
-      if forceDigits and tonePair(name) then return finish('先用 mpetone 恢复原键位') end
+      if forceDigits and tonePair(name) and k~=0 then return finish('先用 mpetone 恢复原键位') end
       if k>0 and k<=10 and (name=='mode' or name=='join' or (k>=6 and name:match('^tone'))) then return finish('不支持该数字') end
-      if k==0 then nextEdit[i]=nil else nextEdit[i]=k end
+      -- An ordinary v1 edit remains shared unless the requested key is
+      -- released only in digit mode, or this action already has a D layer.
+      local normal,_,normalHeld=loadMap(edits,false,digital)
+      local owner=normal and normal[symbols[k]]
+      local scoped=forceDigits and (digital[i] or (owner and owner~=name and tonePair(owner)) or normalHeld and normalHeld[i] and not suspended[i])
+      local dest=scoped and overlay or nextEdit
+      if removal then dest[i]=removal
+      elseif k==0 then dest[i]=nil
+      elseif scoped then dest[i]=symbols[k]
+      else dest[i]=k end
     end
-    -- Both the current map and the one restored on exit must be valid.
-    local map,err=merge(nextEdit,false);if not map then return finish(err) end
-    if forceDigits then map,err=merge(nextEdit,true);if not map then return finish(err) end end
-    local ok,done=pcall(saveEdits,nextEdit);if not ok or not done then return finish('未保存，检查写入权限') end
-    edits=nextEdit;keys=map;phone.blocked=nil;return finish('已应用')
+    local map,err,held=loadMap(nextEdit,forceDigits,overlay)
+    if not map then return finish(err) end
+    for n in pairs(held) do
+      if not suspended[n] or n==i then
+        local _,why=merge(effective(nextEdit,forceDigits,overlay),forceDigits)
+        return finish(why or ('按键冲突：'..titles[n]))
+      end
+    end
+    if i>0 and k>0 and map[symbols[k]]~=actionNames[i] then return finish('按键冲突，未保存') end
+    if forceDigits then
+      local _,why,before=loadMap(edits,false,digital)
+      local normal,err,after=loadMap(nextEdit,false,overlay)
+      if not normal then return finish(err) end
+      for n in pairs(after) do if not before[n] then return finish('普通模式冲突：'..titles[n]) end end
+    end
+    local ok,done=pcall(saveEdits,nextEdit,overlay);if not ok or not done then return finish('未保存，检查写入权限') end
+    edits=nextEdit;digital=overlay;keys=map;suspended=held;phone.blocked=nil
+    return finish((removal and '已解绑' or '已应用')..(overlay[i] and ' · 仅数字模式' or '')..warning(held))
   end
-  function phone.clear(ctx) if (ctx:get_property(state) or '')~='' then ctx:set_property(state,'') end end
+  function phone.clear(ctx)
+    for _,k in ipairs({state,cursor}) do if (ctx:get_property(k) or '')~='' then ctx:set_property(k,'') end end
+  end
 end
 
 local function configure()
@@ -989,6 +1141,56 @@ local function origins(p)
   end
   return map
 end
+-- Mutable initials are journal events. Other slots keep all their annotations.
+local function initial_event(p,v)
+  local first=#p.tones+1
+  local i=p.i; local n=#p.initial
+  if i<first or i>n then return end
+  local op=v:sub(1,1);local ch=v:sub(2,2)
+  p.pending=nil;p.aux_input=false;p.extending=false
+  if op=='T' then
+    if p.edit_initial and p.initial_changed then
+      -- Resume backfill from the first remaining gap, not the last replacement.
+      for index=first,n do if p.r[index]=='' then p.i=index;break end end
+    end
+    p.initial_changed=false;p.edit_initial=not p.edit_initial;p.insert_initial=false;return
+  end
+  if op=='I' then p.insert_initial=not p.insert_initial;return end
+  if not p.edit_initial then return end
+  if op=='D' and first==n then return end
+  if op~='D' and not ch:match('^%l$') then return end
+  if op=='A' then i=i+1 end
+  local add=op=='A' or op=='P'
+  if add and n>=2048 then return end
+  local raw,marks={},{};local inserted=false
+  local function emit(letter,mark) raw[#raw+1]=letter;marks[#marks+1]=mark end
+  for j,mark in ipairs(p.map) do
+    local field,index=mark:match('^([irat])(%d+)$');index=tonumber(index)
+    local letter=p.raw:sub(j,j)
+    if add and field=='i' and index==i then emit(ch,'i'..i);inserted=true end
+    if op=='D' and index==i then
+      -- Remove annotations of this slot only.
+    else
+      if op=='R' and field=='i' and index==i then letter=letter:match('%u') and ch:upper() or ch end
+      if index and index>=i then
+        if add then mark=field..(index+1) elseif op=='D' then mark=field..(index-1) end
+      end
+      emit(letter,mark)
+      if add and i==n+1 and field=='i' and index==n then emit(ch,'i'..i);inserted=true end
+    end
+  end
+  if add and not inserted then return end
+  if add then
+    p.initial=p.initial:sub(1,i-1)..ch..p.initial:sub(i)
+    for _,slots in ipairs({p.r,p.t,p.a}) do table.insert(slots,i,'') end
+  elseif op=='D' then
+    p.initial=p.initial:sub(1,i-1)..p.initial:sub(i+1)
+    for _,slots in ipairs({p.r,p.t,p.a}) do table.remove(slots,i) end
+  else p.initial=p.initial:sub(1,i-1)..ch..p.initial:sub(i+1) end
+  p.initial_changed=true
+  p.i=math.min(i,#p.initial);p.insert_initial=false;p.raw=table.concat(raw);p.map=marks
+  if p.width then p.width=math.min(p.width,#p.initial-first+1) end
+end
 local function replay(s,normal,history,original)
   if not history or history=='' then return end
   local saved,kind,events=history:match('^(%l+[67890]*):([LBP]):(.*)$')
@@ -1031,13 +1233,14 @@ local function replay(s,normal,history,original)
     end
     if a=='M' or a=='C' or a=='E' or a=='S' then p.aux_input=false end
     if a=='R' then p.raw=v:gsub('%d%d%d',function(n) return string.char(tonumber(n)) end)
+    elseif a=='J' then initial_event(p,v)
     elseif a=='O' then p.map={};for tag in v:gmatch('[iratx]%d+') do p.map[#p.map+1]=tag end
     elseif a=='X' then p.map[#p.map+1]='x0'
     elseif a=='E' then p.extending=not p.extending;p.append_start=#p.initial+1
     elseif a=='I' then
       p.initial=p.initial..v;p.map[#p.map+1]='i'..#p.initial
       local j=#p.initial;p.r[j],p.t[j],p.a[j]='','','';p.i=p.append_start
-    elseif a=='S' then p.segment=not p.segment;p.width=nil;p.i=#p.tones+1
+    elseif a=='S' then p.segment=not p.segment;p.width=nil;p.i=#p.tones+1;p.edit_initial=false;p.insert_initial=false
     elseif a=='A' then p.aux_input=not p.aux_input
     elseif a=='M' then p.i=tonumber(v)
     elseif a=='W' then p.width=tonumber(v)
@@ -1065,14 +1268,19 @@ local function apply_event(ctx,p,event)
 end
 local function span_display(p,width)
   local out={};local begin=#p.tones+1
-  for j=begin,#p.initial do
+  local lo,hi=begin,#p.initial
+  if #p.initial-begin>12 then lo=math.max(begin,p.i-3);hi=math.min(#p.initial,lo+8) end
+  if lo>begin then out[1]='…' end
+  for j=lo,hi do
     local part=p.initial:sub(j,j)..p.r[j]..p.t[j]..p.a[j]:upper()
     if j==p.i then part='〔'..part..(p.aux_input and '·辅' or '')..'〕' end
     if p.segment and j==begin then part='〈'..part end
     if p.segment and j==begin+width-1 then part=part..'〉' end
     out[#out+1]=part
   end
-  return p.w..table.concat(out,' ')..(p.extending and ' 追加声母' or '')..(p.segment and (' 分段 '..begin..'–'..(begin+width-1)) or (' 锁'..#p.initial..'字'))
+  if hi<#p.initial then out[#out+1]='…' end
+  local done=utf8.len(p.w)>8 and ('…'..p.w:sub(utf8.offset(p.w,-4))) or p.w
+  return (p.edit_initial and (p.insert_initial and '插入声母 ' or '编辑声母 ') or '')..done..table.concat(out,' ')..(p.extending and ' 追加声母' or '')..(p.segment and (' 分段 '..begin..'–'..(begin+width-1)) or (' 锁'..#p.initial..'字'))
 end
 -- Match each sparse slot before pruning the beam, not just the first page.
 local function collect(p,width,env,seg,s,r,offer_word,variant,host,compose)
@@ -1320,7 +1528,13 @@ local function segments(p,seg,env,implicit)
   for n=longest,p.width or 1,-1 do
     local list=constrained(p,n,env,seg)
     if #list>0 then found=true end
-    local display=span_display(p,n)..' · '..p.s:sub(1,-2)
+    local display=span_display(p,n)..' · '..(#p.s>12 and ('共'..#p.initial..'字 · …') or p.s:sub(1,-2))
+    if #p.initial>12 then
+      local begin=#p.tones+1;local i=math.max(begin,math.min(#p.initial,p.i))
+      local focus=p.initial:sub(i,i)..p.r[i]..p.t[i]..p.a[i]:upper():sub(-3)
+      local done=utf8.len(p.w)>2 and p.w:sub(utf8.offset(p.w,-2)) or p.w
+      display=done..'〔'..focus..'〕 '..(p.edit_initial and (p.insert_initial and '插入' or '编辑') or '分段')..' '..begin..'–'..(begin+n-1)..'/'..#p.initial..' · '
+    end
     for _,x in ipairs(list) do
       -- A native tap triggers select_notifier instead of the key processor.
       local c=Candidate(id..'_part',seg.start,seg._end-1,x.w,(x.fuzzy and '模糊 ' or '')..x.d..' '..x.t)
@@ -1690,9 +1904,51 @@ function M.T.func(input,seg,env)
   if len>32 and #v.list==0 and not initials_only then empty(seg,literal(ctx,input));return end
   local list=v.list
   list=mix_fuzzy(env,seg,input,normal,list)
+  -- Choose a reading, not a particular phrase. A shortcut, explicit lock,
+  -- tone, or normal double-pinyin composition never goes through this path.
+  if initials_only and len>=2 and len<=EDIT_LIMIT then
+    local pureFirst=ctx:get_option(pure_key)
+    local n=math.floor(len/2);local expected=nil
+    if len%2==0 then
+      local seq={}
+      for j=1,n do
+        local pair=letters:sub(j,j)..letters:sub(n+j,n+j)
+        if not syllables[pair] then break end
+        seq[j]=pair
+      end
+      if #seq==n then expected=table.concat(seq) end
+    end
+    local preferredRows,otherRows,priorityRows={}, {}, {}
+    local function exact(x) return expected and not x.fuzzy and x.d==expected and #x.t==n end
+    for _,x in ipairs(list) do
+      local pureRow=#x.t==len and not x.fuzzy
+      local bucket=otherRows
+      if x.custom or pins[input]==x.w then bucket=priorityRows
+      elseif (pureFirst and pureRow) or (not pureFirst and exact(x)) then bucket=preferredRows end
+      bucket[#bucket+1]=x
+    end
+    if #preferredRows>0 then
+      local ordered={}
+      local function append(rows) for _,row in ipairs(rows) do ordered[#ordered+1]=row end end
+      append(priorityRows);append(preferredRows);append(otherRows);list=ordered
+    end
+    -- Keep an alternative interpretation reachable on the first page.
+    -- A fresh list avoids changing the cached rank for other sessions.
+    if expected and #list>5 then
+      for j,x in ipairs(list) do
+        if (pureFirst and exact(x)) or (not pureFirst and #x.t==len and not x.fuzzy and not x.combined) then
+          if j>5 and #priorityRows<5 then
+            local fresh={};for k,v0 in ipairs(list) do fresh[k]=v0 end
+            table.insert(fresh,5,table.remove(fresh,j));list=fresh
+          end
+          break
+        end
+      end
+    end
+  end
   for _,x in ipairs(list) do
     local c=Candidate(x.custom and id..'_custom' or id,seg.start,seg._end,x.w,candidate_comment(x))
-    c.preedit=ctx.caret_pos==#ctx.input and len<=32 and phase_display(input,normal,x) or input:gsub('%d',tr);yield(c)
+    c.preedit=ctx.caret_pos==#ctx.input and (len<=32 or x.full and #x.t*2==len) and phase_display(input,normal,x) or input:gsub('%d',tr);yield(c)
   end
   if initials_only and #input>1 and (#list==0 or #input>16) then stream_candidates(input,seg,env) end
   alternate(env,seg,input,normal,list)
@@ -1741,7 +1997,7 @@ function M.P.init(env)
   end)
   env.options=ctx.option_update_notifier:connect(function(c,name)
     if options[name]~=nil and not env.following then remember(c,name) end
-    if options[name]~=nil
+    if name==pure_key or options[name]~=nil
       or name=='ascii_mode' or name=='_cyime_incognito' or name=='private_mode' or name=='_no_learning' then
       forget(c)
       if name==mode_key or name=='ascii_mode' then reset(c) end
@@ -1829,6 +2085,21 @@ local function move_menu(ctx,env,k)
   env.engine:process_key(KeyEvent(k))
   env.forwarding=false
 end
+-- Partial Rime candidates may expose a different comment or no preedit.
+-- Prefer the actual full-span spelling. Do not infer from a formatted label.
+local function reading_kind(ctx,s,normal,cand)
+  if normal or s:find('%d') then return 'P' end
+  if cand and #s%2==0 and cand.type==id then
+    local d,t=cand.comment:match('(%l+) ([1-5?]+)$')
+    if d and #t*2==#s and #d==#s then
+      local a,b=split_direct(d)
+      if a..b==s then return 'P' end
+    end
+  end
+  if ctx:get_option(pure_key) or #s<3 or not cand or #s>16 then return 'L' end
+  local count=utf8.len(cand.text) or 0
+  return count>=math.ceil(#s/2) and count<#s and 'P' or 'L'
+end
 local navigation={pagePrev='Page_Up',pageNext='Page_Down',up='Up',down='Down'}
 function M.P.func(key,env)
   if key:release() or env.forwarding then return 2 end
@@ -1838,6 +2109,14 @@ function M.P.func(key,env)
   if k and #s==7 and not current(ctx) and phone.process(ctx,s,k) then return 1 end
   local act=keys[k];local normal=ctx:get_option(mode_key)
   local code=key.keycode
+  if s~='' and not act and not key:ctrl() and not key:alt() and not key:shift() and (code==65361 or code==65363 or code==65535) then
+    local edit=current(ctx)
+    if edit and edit.edit_initial then
+      if code==65535 then if #edit.initial>#edit.tones+1 then apply_event(ctx,edit,'JD') end
+      else local first=#edit.tones+1;apply_event(ctx,edit,'M'..(first+(edit.i-first+(code==65361 and -1 or 1))%(#edit.initial-first+1))) end
+      return 1
+    end
+  end
   if code>=65360 and code<=65367 then
     -- Do not let selector consume application shortcuts or placeholder rows.
     -- A real composition may have no menu while the caret is inside it:
@@ -1853,7 +2132,7 @@ function M.P.func(key,env)
     -- remap needs translation; legacy default bindings are native too.
     if not act or (navigation[act] and navigation[act]:gsub('_','')==k) then return 2 end
   end
-  if (key:alt() or key:ctrl()) and not act then forget(ctx);return 2 end
+  if (key:alt() or key:ctrl()) and not act and not (s~='' and k=='Ctrl+e') then forget(ctx);return 2 end
   if not k then return 2 end
   if act=='mode' then ctx:set_option(mode_key,not normal);return 1 end
   if act=='join' and s=='' and can_learn(ctx) then
@@ -1871,6 +2150,32 @@ function M.P.func(key,env)
   -- journal at its full span before a slot edit or candidate operation.
   if p and ctx.caret_pos~=#s and not navigation[act] and (act or k:match('^%a$')) then
     ctx.caret_pos=#s;ctx:refresh_non_confirmed_composition();cand=ctx:get_selected_candidate()
+  end
+  -- Reuse only unassigned keys; never reinterpret X11 Compose as punctuation.
+  if s~='' and not act and (k=='?' or k=='Ctrl+e') then
+    if not p then
+      local letters=s:match('^(%l+)')
+      if not letters then return 2 end
+      local kind=reading_kind(ctx,s,normal,cand)
+      p=replay(s,normal,s..':'..kind..':',literal(ctx,s))
+    end
+    if p and not p.extending then apply_event(ctx,p,'JT') end
+    return 1
+  end
+  if p and p.edit_initial then
+    if act=='next' or act=='prev' or k=='Left' or k=='Right' then
+      local first=#p.tones+1;local delta=(act=='prev' or k=='Left') and -1 or 1
+      apply_event(ctx,p,'M'..(first+(p.i-first+delta)%(#p.initial-first+1)))
+    elseif act=='extend' or (not act and k=='^') then apply_event(ctx,p,'JI')
+    elseif act=='undo' or k=='BackSpace' or k=='Delete' then
+      if p.insert_initial then apply_event(ctx,p,'JI')
+      elseif #p.initial>#p.tones+1 then apply_event(ctx,p,'JD') end
+    elseif k:match('^%l$') then apply_event(ctx,p,(p.insert_initial and 'JP' or 'JR')..k);return 1
+    elseif act=='cancel' or act=='lock' then apply_event(ctx,p,'JT')
+    elseif act=='raw' then
+      local raw=p.raw;forget(ctx);env.recent={};ctx:clear();env.engine:commit_text(raw)
+    elseif act=='segment' or act=='confirm' then apply_event(ctx,p,'JT') end
+    return 1
   end
   if act=='raw' then
     local original=p and p.raw or literal(ctx,s)
@@ -1936,7 +2241,9 @@ function M.P.func(key,env)
     return 1
   end
   if act=='lock' then
-    if p and not p.segment then
+    if p and not p.segment and p.history:find('|J[PRD]') then
+      local edited=p.raw; if edited:match('^%l+$') then reset(ctx);ctx.input=edited;ctx.caret_pos=#edited;ctx:refresh_non_confirmed_composition() end
+    elseif p and not p.segment then
       if p.pending then apply_event(ctx,p,'L')
       else show(ctx,'') end
     elseif not p and #s<=EDIT_LIMIT and not s:find('%d') then show(ctx,s..':L:') end
@@ -1957,17 +2264,17 @@ function M.P.func(key,env)
         ctx:set_property(journal,h..'|R'..original..'|O'..table.concat(p.map)..'|M'..p.i..'|S');ctx.input=p.initial;ctx.caret_pos=#p.initial
       else apply_event(ctx,p,'S') end
     elseif not p then
-      local initial=base_edit(s,normal,false)
-      if not normal and not s:find('%d') and #s<=EDIT_LIMIT and (not cand or (cand.comment:match(' ([1-5?]+)$') or ''):len()==#s) then initial=base_edit(s,false,true) end
-      if initial and #initial.initial>1 then show(ctx,s..(#initial.initial==#s and ':L:' or ':P:')..'|S') end
+      -- Two letters can only be split as two initials.
+      local kind=reading_kind(ctx,s,normal,cand)
+      if not normal and #s==2 and not s:find('%d') then kind='L' end
+      local initial=base_edit(s,normal,kind=='L')
+      if initial and #initial.initial>1 then show(ctx,s..':'..kind..':|S') end
     end
     return 1
   end
   if act=='next' or act=='prev' then
     if not p then
-      local raw=s:match('^(%l+)')
-      local n=cand and #(cand.comment:match(' ([1-5?]+)$') or '') or 0
-      local kind=(normal or #raw>EDIT_LIMIT or #s>#raw or (n>0 and n<#raw)) and 'P' or 'L'
+      local kind=reading_kind(ctx,s,normal,cand)
       p=replay(s,normal,s..':'..kind..':')
     end
     if p then
@@ -1978,7 +2285,7 @@ function M.P.func(key,env)
   end
   if act and (act:match('^width') or act=='shrink' or act=='grow') then
     if p and p.segment then
-      local n=#p.initial-#p.tones
+      local n=math.min(16,#p.initial-#p.tones)
       local width=p.width or (cand and cand.text~='' and utf8.len(cand.text)) or 1
       width=tonumber(act:sub(-1)) or (width+(act=='grow' and 1 or -1))
       apply_event(ctx,p,'W'..math.max(1,math.min(n,width)))

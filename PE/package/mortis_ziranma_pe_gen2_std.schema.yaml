@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_ziranma_pe_gen2_std
-  name: 墨然码 PE 0.1.14 正式版
-  version: '0.1.14'
+  name: 墨然码 PE 0.1.15 正式版
+  version: '0.1.15'
   language: zh
   input_scheme: external
   author: [逸筱墨]
@@ -24,10 +24,12 @@ switches:
     states: [精确音, 模糊音]
   - name: mortis_ziranma_pe_gen2_second_aux
     states: [顺补韵母, 二键转辅]
+  - name: mortis_ziranma_pe_gen2_pure_first
+    states: [声韵优先, 纯简拼优先]
 engine:
-  processors: ['lua_processor@*mortis_ziranma_pe_gen2_std*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
+  processors: ['lua_processor@*mortis_ziranma_pe_gen2_std_v0_1_15*P', ascii_composer, speller, selector, navigator, punctuator, express_editor]
   segmentors: [ascii_segmentor, abc_segmentor, punct_segmentor, fallback_segmentor]
-  translators: ['lua_translator@*mortis_ziranma_pe_gen2_std*T', punct_translator]
+  translators: ['lua_translator@*mortis_ziranma_pe_gen2_std_v0_1_15*T', punct_translator]
   filters: [cyime_candidate_policy]
 speller:
   alphabet: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"

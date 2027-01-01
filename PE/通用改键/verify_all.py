@@ -30,14 +30,28 @@ host.rime.setCommitChars=function() error('stub') end;assert(plugin.routeStandar
 host.rime.setCapitalsMode=function() return false end;assert(plugin.routeStandard():find('大写登记失败'))
 host.rime.schemas=function() error('stub') end;assert(plugin.checkSchemes():find('无法'))
 host.rime=nil;assert(plugin.generate():sub(1,7)=='mpeadou' and plugin.checkSchemes():find('无法',1,true))
-local form=plugin.getSettingsSchema();local seen={};local count=0
-for i,title in ipairs(form[1].options) do for j,key in ipairs(form[2].options) do
- fields.target=title;fields.binding=key;local value=plugin.generate():sub(1,7)
- if value:sub(1,3)=='mpe' then
-  local x,y,z,h=value:byte(4,7);x,y,z=x-97,y-97,z-97;assert(676*x+26*y+z==i*64+j-1 and h==97+(11+3*x+5*y+7*z)%26 and not seen[value]);seen[value]=true;count=count+1
- else assert((i>=8 and i<=12 and j>=7 and j<=11) or ((i==18 or i==19) and j>=2 and j<=11)) end
-end end
-assert(#form[1].options==33 and #form[2].options==43 and count==1374)
+local form=plugin.getSettingsSchema();local seen={};local count=0;local items={}
+for _,row in ipairs(form) do
+ assert(not items[row.key]);items[row.key]=row
+ if row.type=='button' then assert(type(plugin[row.key])=='function') end
+end
+assert(items.infoCode and items.pureCode and items.inspectKeys)
+assert(plugin.infoCode():sub(1,7)=='mpeinfo' and plugin.pureCode():sub(1,7)=='mpepure')
+local function query(i) return 'mpek'..string.char(97+math.floor((i-1)/26),97+(i-1)%26)..'u' end
+for i,title in ipairs(items.target.options) do
+ fields.target=title;assert(plugin.inspectKeys():sub(1,7)==query(i))
+ for j,key in ipairs(items.binding.options) do
+  fields.binding=key;local value=plugin.generate():sub(1,7)
+  local n=key=='，' and 18 or key=='。' and 17 or j-1
+  if value:sub(1,3)=='mpe' then
+   local x,y,z,h=value:byte(4,7);x,y,z=x-97,y-97,z-97;assert(676*x+26*y+z==i*64+n and h==97+(11+3*x+5*y+7*z)%26)
+   if j<=43 then assert(not seen[value]);seen[value]=true;count=count+1 else assert(seen[value]) end
+  else assert((i>=8 and i<=12 and j>=7 and j<=11) or ((i==18 or i==19) and j>=2 and j<=11)) end
+ end
+end
+assert(#items.target.options==33 and #items.binding.options==45 and count==1374)
+fields.target='轻声';assert(plugin.inspectKeys():sub(1,7)=='mpekalu')
+fields.target='四声';assert(plugin.inspectKeys():sub(1,7)=='mpekaku')
 """.encode()
     if lib.luaL_loadstring(state,script) or lib.lua_pcallk(state,0,0,0,0,None):
         lib.lua_tolstring.restype=c.c_char_p;raise RuntimeError(lib.lua_tolstring(state,-1,None).decode())
@@ -50,9 +64,9 @@ with ZipFile(apk) as z:
         if f.startswith('assets/rime_ice/') and (f.endswith('.dict.yaml') or f.endswith(('/rime_ice.schema.yaml','/symbols_v.yaml'))) or f=='assets/rime_chinese/cyime_particle_shortcuts.yaml':
             path=(test/f.split('/',2)[2]).resolve();assert path.is_relative_to(test.resolve());path.parent.mkdir(parents=True,exist_ok=True)
             if not path.exists():path.write_bytes(z.read(f))
-entries=[]
+entries=[];versions={}
 for d,title in [('PE','墨然码'),('PE-小鹤双拼','归鹤码'),('PE-拼音加加','回音码'),('PE-首道双拼','循道码')]:
-    project=root/d if d=='PE' else root.parent/d;schema=(project/'package/mortis_ziranma_pe_gen2_std.schema.yaml') if d=='PE' else next((project/'package').glob('*_std.schema.yaml'));meta=yaml.safe_load(schema.read_bytes())['schema'];entry=meta['schema_id'];entries.append(entry)
+    project=root/d if d=='PE' else root.parent/d; schema=(project/'package/mortis_ziranma_pe_gen2_std.schema.yaml') if d=='PE' else next((project/'package').glob('*_std.schema.yaml'));meta=yaml.safe_load(schema.read_bytes())['schema'];entry=meta['schema_id'];entries.append(entry);versions[entry]=title+' '+meta['version']
     with ZipFile(project/(title+'-PE-'+meta['version']+'.zip')) as z:
         assert z.testzip() is None and z.read(schema.name)==schema.read_bytes()
         for item in z.namelist():
@@ -99,6 +113,9 @@ try:
     for i,entry in enumerate(entries):
         r.RimeClearComposition(sid);assert r.RimeSelectSchema(sid,entry.encode())
         prefix=entry.removesuffix('_std');r.RimeSetOption(sid,(prefix+'_private').encode(),1)
+        for q,part in [('mpeinfo',versions[entry]),('mpepure','临时'),('mpeview','锁定声母'),('mpekalu','轻声'),('mpekaku','四声')]+[('mpek'+chr(97+j//26)+chr(97+j%26)+'u','换项') for j in range(33)]:
+            text,pre,page=send(q,quiet=True,raw=True);assert not text and part in pre and part in page[0],(entry,q,pre,page)
+            assert send('n',clear=False,quiet=True)==('','',[])
         for keys in ('mpetone','`mpetone','`mpetone'):
             text,pre,page=send(keys,quiet=True,raw=True);assert not text and '确认' in page[0] and '确认' in pre,(entry,keys,pre,page)
             assert send('n',clear=False,quiet=True)==('','',[])

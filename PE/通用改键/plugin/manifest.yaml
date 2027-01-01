@@ -1,8 +1,8 @@
 id: io.mortis.ziranma.peconfig
 name: 墨然回首 · 通用改键
 icon: 墨
-description: 四套 PE 共用。生成改键码、检查墨然 gen2、原标准版及归鹤、回音、循道入口，按需登记大写及符号路由。切换数字补调请用 mpetone。
-version: 0.1.15
+description: 四套 PE 双拼共用。生成改键、逐键解绑查询和版本查询码，支持数字补调与简拼优先切换。请先用 mpeinfo 核对方案。
+version: 0.1.16
 type: tool
 activation: multi
 entry: main.lua

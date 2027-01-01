@@ -1,10 +1,12 @@
-# 墨然码 PE 0.1.14｜自然码 · CyIME 1.16.14
+# 墨然码 PE 0.1.15｜自然码 · CyIME 1.16.14
 
-[下载 墨然码 PE 0.1.14 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-ziranma-huishou-PE-0.1.14.zip) · [校验文件](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/SHA256SUMS.txt) · [通用改键 0.1.15](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-pe-config-0.1.15.xipk)
+中文空码逐键输入 `mpeinfo` 核对实际运行的 Lua 版本，按 `n` 或退格退出。`mpeview` 查看绑定，`mpekalu` 查轻声，`mpekaku` 查四声；`a/d` 换项、`w/s` 选键、`x` 申请解绑，核对后 `y` 确认或 `n` 取消。若出现普通中文候选，勿确认，请核对方案并重新部署、重启 CyIME。`mpepure` 临时切换简拼优先，长期使用请在方案菜单选择。
+
+[下载 墨然码 PE 0.1.15 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/mortis-ziranma-huishou-PE-0.1.15.zip) · [校验文件](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/SHA256SUMS.txt) · [通用改键 0.1.16](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/mortis-pe-config-0.1.16.xipk)
 
 本版支持超过 16 字的完整补韵、普通双拼和纯简拼，修复长串末位大写漏键，调整上下文与简拼候选的排序。长句按窗口组合，不会逐块自动上屏。简拼有歧义时，先用 `!` 明确声母数或按 `@` 分段。
 
-先备份个人设置、改键、造词和学习记录。使用原版 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 的默认中文 26 键，确认内置雾凇可用，导入完整 ZIP 并等待部署。覆盖同版本后请保存正在编辑的内容，重启 CyIME 并核对当前方案，不要清除数据。选择「墨然码 PE 0.1.14 正式版」。墨然启用独立的 gen2 入口和 `mortis_ziranma_pe_gen2` 前缀，不自动继承 0.1.13 的按键或数字补调状态。旧入口可保留供回退，请勿覆盖旧数据。
+先备份个人设置、改键、造词和学习记录。使用原版 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 的默认中文 26 键，确认内置雾凇可用，导入完整 ZIP 并等待部署。覆盖同版本后请保存正在编辑的内容，重启 CyIME 并核对当前方案，不要清除数据。选择「墨然码 PE 0.1.15 正式版」。墨然启用独立的 gen2 入口和 `mortis_ziranma_pe_gen2` 前缀，不自动继承 0.1.13 的按键或数字补调状态。旧入口可保留供回退，请勿覆盖旧数据。
 
 试打「计算机」：`jsj` → `jsjiri`。默认 `1–5` 选号，`b!u/` 找「补」。需要数字补调时，在中文空码下逐键输入 `mpetone`，看到启用提示后按 `y`，退格退出，再试 `bu3`。若提示恢复，按 `n` 保留当前模式。若只出现普通候选，不要按 `y`，先检查当前入口和重新部署。
 

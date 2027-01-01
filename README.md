@@ -9,15 +9,15 @@
 | 平台与键位 | 下载 | 试打「计算机」 / 改键码 | 说明 |
 |---|---|---|---|
 | Windows · 自然码 | [墨然码 PC 0.1.27](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.27/mortis-ziranma-huishou-0.1.27.zip) | `jsjiri` | [使用说明](package/README.md) |
-| CyIME · 自然码 | [墨然码 PE 0.1.14](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-ziranma-huishou-PE-0.1.14.zip) | `jsjiri` | [使用说明](PE/README.md) |
-| CyIME · 小鹤双拼 | [归鹤码 PE 0.1.11](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.11/mortis-flypy-PE-0.1.11.zip) | `jsjiri` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) |
-| CyIME · 拼音加加 | [回音码 PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.7/mortis-pyjj-PE-0.1.7.zip) | `jsjici` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) |
-| CyIME · 首道双拼 | [循道码 PE 0.1.8](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.8/mortis-xundao-PE-0.1.8.zip) | `jsjiti` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) |
+| CyIME · 自然码 | [墨然码 PE 0.1.15](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/mortis-ziranma-huishou-PE-0.1.15.zip) | `jsjiri` | [使用说明](PE/README.md) |
+| CyIME · 小鹤双拼 | [归鹤码 PE 0.1.13](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.13/mortis-flypy-PE-0.1.13.zip) | `jsjiri` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) |
+| CyIME · 拼音加加 | [回音码 PE 0.1.8](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.8/mortis-pyjj-PE-0.1.8.zip) | `jsjici` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) |
+| CyIME · 首道双拼 | [循道码 PE 0.1.9](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.9/mortis-xundao-PE-0.1.9.zip) | `jsjiti` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) |
 | Windows · 全拼 | [全复码 PC 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pc-v0.1.4/mortis-quanfu-PC-0.1.4.zip) | `jsj ⇥ i ⇥ uan ⇥ i` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) |
 | CJIME V2.8 · 全拼 | [全复码 PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pe-v0.1.3/mortis-quanfu-PE-0.1.3.zip) | `jsjLiLuanLi` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) |
-| CyIME · 四套双拼共用 | [通用改键 0.1.15](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-pe-config-0.1.15.xipk) | `mpeadou` | [使用说明](PE/通用改键/README.md) |
+| CyIME · 四套双拼共用 | [通用改键 0.1.16](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/mortis-pe-config-0.1.16.xipk) | `mpeadou` | [使用说明](PE/通用改键/README.md) |
 
-**安卓双拼升级**：先备份个人设置、改键、造词和学习记录。使用原版 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 的默认中文 26 键，确认内置雾凇可用，导入完整 ZIP 并等待部署。覆盖同版本后请保存正在编辑的内容，重启 CyIME 并核对当前方案，不要清除数据。墨然选「墨然码 PE 0.1.14 正式版」，其余三套选对应「标准26键」。墨然启用独立的 gen2 入口和 `mortis_ziranma_pe_gen2` 前缀，不自动继承 0.1.13 的按键或数字补调状态。旧入口可保留供回退，请勿覆盖旧数据。
+**安卓双拼升级**：先备份个人设置、改键、造词和学习记录。使用原版 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 的默认中文 26 键，确认内置雾凇可用，导入完整 ZIP 并等待部署。覆盖同版本后请保存正在编辑的内容，重启 CyIME 并核对当前方案，不要清除数据。墨然选「墨然码 PE 0.1.15 正式版」，其余三套选对应「标准26键」。墨然启用独立的 gen2 入口和 `mortis_ziranma_pe_gen2` 前缀，不自动继承 0.1.13 的按键或数字补调状态。旧入口可保留供回退，请勿覆盖旧数据。
 
 **数字键与上一版不同**：默认 `1–5` 选号，`b!u/` 找「补」。要继续用数字补调，在中文空码逐键打 `mpetone`，显示「启用」后按 `y`，退格退出，再试 `bu3`。若提示「恢复原键位」，按 `n` 即可保持数字补调。若只见普通中文候选，先核对入口和部署，不要盲按 `y`。
 

@@ -20,18 +20,29 @@ end
 function plugin.getSettingsSchema()
   local options={'恢复此项'}
   for _,key in ipairs(symbols) do options[#options+1]=key end
+  options[#options+1]='，';options[#options+1]='。'
   return {
     {section='四套 PE 共用 · 单项改键',type='select',key='target',label='要改的功能',options=titles,defaultValue=titles[1],helpText='这里保存的是草稿，不是当前绑定。标准版默认数字选号。数字补调状态以方案提示为准。'},
-    {section='四套 PE 共用 · 单项改键',type='select',key='binding',label='新键',options=options,defaultValue='%',helpText='选择主键盘能送出的半角键。替换该功能的绑定；恢复此项可撤销。'},
+    {section='四套 PE 共用 · 单项改键',type='button',key='inspectKeys',label='查本项并逐键解绑 · 四套正式版',helpText='选好上面的功能，点这里生成查询码。在本轮正式版双拼中文键盘逐键输入，看实际绑定。w/s 选键，x 申请解绑，y 确认，n 取消。旧包不支持查询，若出现普通候选请勿确认。'},
+    {section='四套 PE 共用 · 单项改键',type='select',key='binding',label='新键',options=options,defaultValue='%',helpText='新版双拼的 ，。与 , . 同键。默认属轻声和四声，先解绑或开启数字补调。替换该功能的绑定；恢复此项可撤销。'},
     {section='四套 PE 共用 · 单项改键',type='button',key='generate',label='生成本次改键码',helpText='记下 7 个小写字母。切到要改的方案，使用中文模式，在空白便签逐键输入，不粘贴。核对后按 y 确认，按 n 取消。看到结果再按退格。'},
+    {section='版本与简拼',type='button',key='infoCode',label='查看当前方案版本',helpText='生成版本查询码，需在目标方案中文键盘逐键输入。显示的是运行中的 Lua 版本，不是插件版本。'},
+    {section='版本与简拼',type='button',key='pureCode',label='查看简拼优先切换码',helpText='临时切换声韵优先与纯简拼优先。长期使用请在方案菜单选择。'},
     {section='数字补调',type='button',key='toneCode',label='查看数字补调切换码',helpText='标准版中文空码逐键输入；出现提示后才按 y，退格退出。'},
     {section='方案检查',type='button',key='checkSchemes',label='检查四套双拼入口（含墨然两代）',helpText='墨然两代分别显示。只检查登记和启用，不判断当前方案、版本或部署状态。'},
     {section='方案检查',type='button',key='routeStandard',label='登记已启用双拼入口的按键',helpText='仅在符号、大写未送达时使用。将登记列表中明确启用的受支持入口，包括同时启用的墨然两代；不改布局或个人文件。'},
     {section='恢复',type='button',key='resetCode',label='生成全部还原码',helpText='只恢复输入还原码的方案，不影响其他方案、词频或导入设置。'}
   }
 end
+function plugin.inspectKeys()
+  local i=find(titles,field('target',titles[1]))
+  if not i then return '请重新选择功能' end
+  local code='mpek'..letter(math.floor((i-1)/26))..letter(i-1)..'u'
+  return code..' · '..titles[i]..' · 中文空码逐键输入。w/s 选键，x 申请解绑，y 确认，n 取消。若为普通候选勿确认，请用 mpeinfo 核对版本。'
+end
 function plugin.generate()
   local a=find(titles,field('target',titles[1]));local s=field('binding','%')
+  if s=='，' then s=',' elseif s=='。' then s='.' end
   local b=find(symbols,s);if s=='恢复此项' then b=0 end
   if not a or not b then return '请重新选择功能与按键' end
   if b>=6 and b<=10 and actionNames[a]:match('^tone') then return '6–0 保留给分段范围' end
@@ -43,6 +54,12 @@ local schemes={
   {'墨然 gen2','mortis_ziranma_pe_gen2'}, {'墨然原标准版','mortis_ziranma_huishou_pe'}, {'归鹤','mortis_flypy_huishou_pe'},
   {'回音','mortis_pyjj_huishou_pe'}, {'循道','mortis_xundao_pe'}
 }
+function plugin.infoCode()
+  return 'mpeinfo · 中文空码逐键输入，按 n 退出。正式版：归鹤 0.1.13、墨然 gen2 0.1.15、回音 0.1.8、循道 0.1.9。普通候选请核对方案包、部署并重启 CyIME。'
+end
+function plugin.pureCode()
+  return 'mpepure · 中文空码逐键输入，看到切换提示再按 y，n 取消，退格退出。仅临时切换，普通候选勿确认。'
+end
 function plugin.toneCode()
   return 'mpetone · 在对应方案中文空码逐键打，看到提示按 y 确认、n 取消。普通中文候选请先检查入口，勿直接按 y。'
 end
@@ -90,7 +107,7 @@ local function inspectSchemes(route)
     end
     report[#report+1]=scheme[1]..'：'..state
   end
-  return table.concat(report,'；')..'。墨然 gen2 请选择「墨然码 PE 0.1.14 正式版」，其余请选择「标准26键」。'
+  return table.concat(report,'；')..'。墨然 gen2 请选择「墨然码 PE 0.1.15 正式版」，其余请选择「标准26键」。'
 end
 function plugin.checkSchemes() return inspectSchemes(false) end
 function plugin.routeStandard() return inspectSchemes(true) end

@@ -24,9 +24,9 @@ with ZipFile(here/f'墨然码-PE-{version}.zip') as z:
     assert meta['engine']['processors'][0].startswith('lua_processor')
     assert 'mortis_ziranma_pe_gen2_docs/墨然配置.html' in z.namelist()
     assert meta['schema']['schema_id']==standard and meta['translator']['prism']==standard
-    assert meta['engine']['processors'][0]=='lua_processor@*'+standard+'*P'
-    assert meta['engine']['translators'][0]=='lua_translator@*'+standard+'*T'
-    assert 'lua/'+standard+'.lua' in z.namelist() and name+'.std.txt' in z.namelist()
+    assert meta['engine']['processors'][0]=='lua_processor@*'+'mortis_ziranma_pe_gen2_std_v0_1_15'+'*P'
+    assert meta['engine']['translators'][0]=='lua_translator@*'+'mortis_ziranma_pe_gen2_std_v0_1_15'+'*T'
+    assert 'lua/'+'mortis_ziranma_pe_gen2_std_v0_1_15'+'.lua' in z.namelist() and name+'.std.txt' in z.namelist()
     z.extractall(test)
 # A stale engine and layout must neither be loaded nor rewritten by the new package.
 (test/'lua'/(name+'.lua')).write_text('error("legacy module loaded")',encoding='utf8')
@@ -376,7 +376,15 @@ def pe_integration(entry):
     host('double_pinyin_flypy',[nl]);host('rime_ice',[nl,z]);host(base,[z]);switch()
     assert enabled()
     for seq in ('zgso','zg!so','zgnh!@7so'):
-        page=key(seq)[2];assert '中国' in page,(seq,page);print(seq,page)
+        page=key(seq)[2]
+        # 声韵优先时，未锁定的精确声韵匹配先于模糊音。检查翻页仍可选取。
+        if seq=='zgso' and '中国' not in page:
+            assert '总过' in page,page
+            for _ in range(6):
+                page=key('=',clear=False)[2]
+                if '中国' in page:break
+        assert '中国' in page,(seq,page);print(seq,page)
+        assert key(str(page.index('中国')+1),clear=False)[0] in ('中国','')
     assert '你好' not in key('lh!iRE]kNZ')[2]
     option('fuzzy',False);switch();assert not enabled()
     host(base,[nl]);switch();assert enabled()
@@ -607,10 +615,12 @@ try:
         assert key('rgfs vnig')[2][0]=='智能'
         assert key('rgvn!@7fs1.ig1')[0]=='人工智能'
         assert '人工智能' in (test/(name+'.words.txt')).read_text('utf8')
-        assert key('vg nh \x01')[0]=='中国你好'
+        option('pure_first',True)  # 测试两组简拼合词，不采用单字声韵解读
+        got=key('vg nh \x01');assert got[0]=='中国你好',got
         assert '中国你好' in (test/(name+'.words.txt')).read_text('utf8')
         second=key('nh')[2][1];assert key('nh_\x02')[2][0]==second
         assert key('nh\x02')[2][0]=='你好'
+        option('pure_first',False)
         print('learning / context / join / pin PASS')
         pe_integration(entries[0]);stream_regression();upgrade_regression()
 finally:

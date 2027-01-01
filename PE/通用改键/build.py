@@ -5,10 +5,10 @@ from io import BytesIO
 from hashlib import sha256
 base = Path(__file__).resolve().parent
 source = base / 'plugin'
-archive = base / '墨然回首-通用改键-0.1.15.xipk'
+archive = base / '墨然回首-通用改键-0.1.16.xipk'
 entries = [
-    ('main.lua', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('manifest.yaml', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
+    ('main.lua', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('manifest.yaml', (2027, 1, 2, 4, 15, 0), 0, 25165824),
 ]
 
 def make():
