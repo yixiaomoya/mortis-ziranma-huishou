@@ -1,9 +1,12 @@
--- 归鹤码·PE 0.1.10 | 小鹤双拼 · 回首模式
+-- 归鹤码·PE 0.1.11 | 小鹤双拼 · 回首模式
 -- Rows in each length bucket stay sorted by path.
 local M={P={},T={}}
 -- Separate history from the desktop scheme.
 local id='mortis_flypy_huishou_pe'
 local mobile=id:sub(-3)=='_pe'
+-- Editing limits must not depend on the short-word search window.
+local EDIT_LIMIT, WINDOW, NATIVE_LIMIT=2048,16,64
+local SPEECH_WINDOW=64
 local mode_key=id..'_normal'
 local root=rime_api.get_user_data_dir()..'/'..id..'.'
 local readings,word_tones={},{}
@@ -20,7 +23,8 @@ end
 local index={R={},D={}}
 local bigram,verbs,syllables={},{},{}
 local extra,used,pins,cache,parts={},{},{},{},{}
-local words,split_hints={},{}
+local fragment_count=0
+local words,split_hints,personal_lengths={},{},{}
 local defaults={vg='中国',nh='你好',wm='我们',jsj='计算机',rgvn='人工智能',xhup='小鹤双拼',urf='输入法',vgso='中国'}
 local function lines(s,fn)
   local f=io.open(root..s,'r'); if not f then return end
@@ -28,12 +32,12 @@ local function lines(s,fn)
 end
 -- An odd-length double-pinyin code lacks only the last final: nih -> nh + i.
 local function split_direct(d)
-  local s,r='','';for i=1,#d,2 do s=s..d:sub(i,i);r=r..d:sub(i+1,i+1) end
-  return s,r
+  return (d:gsub('(.).','%1')), (d:sub(1,#d-#d%2):gsub('.(.)','%1'))
 end
 local function add_rows(d,t,w)
   local n=#t
   if n<1 or #d~=2*n then return end
+  personal_lengths[n]=true
   local s,r=split_direct(d)
   local rev=s..r;local tail=' '..d..' '..t..' 300 '..w
   extra[rev..' R'..tail]=n
@@ -54,7 +58,7 @@ local function add_word(line)
   if d and utf8.len(w)==#t then add_rows(d,t,w) end
 end
 local function rebuild_extra()
-  extra,split_hints={},{}
+  extra,split_hints,personal_lengths={},{},{}
   for row in pairs(words) do add_word(row) end
 end
 local function apply(line)
@@ -182,18 +186,32 @@ end
 
 -- Keep a small set of readings per substring, not a Cartesian product of
 -- all the homophones. Slice initials, finals and tones at the same positions.
-local function fragments(s,r,tone,width,plain,accept,offset)
-  local key=(plain and 'N:' or 'R:')..s..':'..r..':'..tone..':'..width
+local register={}
+local function fragments(s,r,tone,width,plain,accept,offset,spoken,ending)
+  local key=(ending and 'E:' or spoken and 'S:' or plain and 'N:' or 'R:')..s..':'..r..':'..tone..':'..width
   if not accept and parts[key] then return parts[key] end
   local best={}
   matches('R',#s,s..r,tone,function(x)
     if accept and not accept(x,offset) then return end
-    if not plain and x.w==(pins[s] or defaults[s]) then x.score=x.score+4 end
+    if not plain and x.w==(pins[s] or not spoken and defaults[s]) then x.score=x.score+4 end
+    if spoken then
+      -- An accepted sentence should be retrievable as a whole, but repeated
+      -- learning must not swamp every unrelated initials-only completion.
+      if x.learned and #x.t>1 then x.score=math.min(x.score,12) end
+      x.score=x.score+(register[x.w] or 0)*1.5
+      -- Admit sentence particles before pruning frequent homophones. This is
+      -- a separate cache entry, never shared with the middle of a sentence.
+      if ending and ('吗呢吧呀啊啦了'):find(x.w,1,true) then x.score=x.score+3 end
+    end
     if #best<width or better(x,best[width]) then
       best[#best+1]=x;table.sort(best,better);best[width+1]=nil
     end
   end)
-  if not accept then parts[key]=best end;return best
+  if not accept then
+    if fragment_count>=4096 then parts={};fragment_count=0 end
+    parts[key]=best;fragment_count=fragment_count+1
+  end
+  return best
 end
 -- Cross a fragment boundary with a bounded log transition bonus. A verb
 -- with a potential complement is a productive pattern, not a phrase list.
@@ -490,6 +508,38 @@ local function extend(env,seg,input,normal,locked,base)
   return {valid=#list>0,list=list}
 end
 
+-- Complete backfill is ambiguous: a speculative longer initials reading can
+-- eclipse the exact n-syllable query. Ask the same host translator with n
+-- fixed, without changing the input, the journal or the user's mode.
+local function prefer_complete_backfill(env,seg,input,normal,v)
+  local len=#input
+  if normal or not env.tr or len<8 or len>32 or len%2~=0 or
+      not input:match('^[a-z]+$') or env.engine.context:get_option(id..'_local') then return v end
+  local n=math.floor(len/2)
+  local head=v.list[1]
+  if head and (head.pinned or head.learned or head.custom or head.host and head.full
+      or (not head.combined and not head.host and not head.direct)) then return v end
+  local pairs2={}
+  for i=1,n do
+    local pair=input:sub(i,i)..input:sub(n+i,n+i)
+    if not syllables[pair] then return v end
+    pairs2[i]=pair
+  end
+  local expected=table.concat(pairs2)
+  local exact=extend(env,seg,input,false,n,{valid=false,list={}})
+  local list,seen={},{}
+  for _,x in ipairs(exact.list) do
+    if x.host and x.full and x.d==expected and not seen[x.w] then
+      list[#list+1]=x;seen[x.w]=true
+      if #list>=2 then break end
+    end
+  end
+  if #list==0 then return v end
+  for _,x in ipairs(v.list) do
+    if not seen[x.w] then list[#list+1]=x;seen[x.w]=true end
+  end
+  return {valid=true,list=list}
+end
 local function candidate_comment(x)
   if x.fuzzy then return '模糊 '..(x.host and '宿主 ' or x.combined and '组 ' or '')..x.d..' '..x.t end
   if x.custom then return '短语' end
@@ -919,11 +969,11 @@ local function base_edit(s,normal,locked)
   local raw,digits=s:match('^(%l+)([67890]*)$')
   if not raw then return end
   local n=locked and #raw or math.ceil(#raw/2)
-  if n>16 or #digits>n then return end
-  local p={s=s,i=1,initial='',r={},t={},a={},w='',d='',tones='',normal=normal and not locked}
+  if n>EDIT_LIMIT or #digits>n then return end
+  local p={s=s,i=1,r={},t={},a={},w='',d='',tones='',normal=normal and not locked}
+  p.initial=p.normal and split_direct(raw) or raw:sub(1,n)
   for j=1,n do
     local pos=p.normal and j*2-1 or j
-    p.initial=p.initial..raw:sub(pos,pos)
     local r=p.normal and raw:sub(pos+1,pos+1) or raw:sub(n+j,n+j)
     p.r[j],p.t[j],p.a[j]=r,tr[digits:sub(j,j)] or '',''
   end
@@ -1012,7 +1062,7 @@ local function show(ctx,h)
   ctx:set_property(journal,h or '');ctx:refresh_non_confirmed_composition()
 end
 local function apply_event(ctx,p,event)
-  if #p.history<8192 then show(ctx,p.history..'|'..event) end
+  if #p.history<131072 then show(ctx,p.history..'|'..event) end
 end
 local function span_display(p,width)
   local out={};local begin=#p.tones+1
@@ -1074,6 +1124,191 @@ local function collect(p,width,env,seg,s,r,offer_word,variant,host,compose)
   if compose and width>1 and (not p.segment or p.width or first>1) then combine(s,finals,tones,offer,p.normal,accept) end
 end
 local constrained
+-- Conversational priors apply only to ambiguous initials, not to spellings,
+-- saved words or shape/tone constraints. Keep alternative paths in the beam.
+for level,group in ipairs({
+  '请 想 要 能 还 这 那 也 又 在 好 有 到 不 没 怎么 什么时候 为什么 已经 可以 需要 一下 这个 那个 一点 一会 工作 时候 现在 这里 那里 什么 哪个 解决 帮忙 联系 通知 过来 回去 准备 参加 出发 休息 学习 开会 吃饭 附近 周末 朋友 见面 方便 回来 知道 旅游 地方',
+  '我 你 他 她 是 了 的 吗 呢 吧 就 都 去 来 给 把 再 先 和 看 吃 让 说 今天 昨天 明天 后天 早上 晚上 上午 下午 中午 一起 大家 你们 他们 我们 哪里 谁 几点 找',
+}) do for w in group:gmatch('%S+') do register[w]=level end end
+local classes={}
+for kind,group in pairs({
+  day='周一 周二 周三 周四 周五 周六 周日 周天 昨晚 今晚 今早 昨天 今天 明天 后天 前天 每天 周末 星期天',
+  time='现在 早饭 午饭 晚饭 晚上 中午 下午 上午 早上 早晨 凌晨 傍晚 半夜',
+  place='公寓 门口 楼下 楼上 路口 电影院 地铁站 火车站 书店 银行 教室 办公室 体育馆 学校 公司 商场 超市 医院 机场 车站 饭店 餐馆 公园 附近 这里 那里 家 北京 上海 广州 深圳 大学 图书馆',
+  action='见 见面 回来 等 等待 喝 谈 讨论 见到 逛 集合 接 接到 带 打 发 帮 买菜 做饭 出去 看看 听 到家 下雨 吃饭 休息 学习 开会 旅游 上班 下班 工作 回家 参观 走 看 买 找 吃 玩 说 去 来 出发 帮忙',
+  modal='马上 正在 已经 正好 刚刚 还 就 先 再 也 刚 都 可能 要 想 可以 能 应该 需要 一起 打算 准备',
+  person='她们 同学 老师 孩子 爸爸 妈妈 朋友 我 你 他 她 我们 你们 他们 大家',
+}) do for w in group:gmatch('%S+') do classes[w]=kind end end
+for w in ('刚 才 等 您 他 她 你 见 找 有点 一会儿 有空 见面 马上 可能 稍等 下雨 出去 刚刚 下班 上班 到家 时间 电影 车票 照片 快递 手机 电话 老师 朋友 小时 小区 路上 出门 记得 忘记 带 伞 忙 有事 然后 以后 之前 接 收到 发 打 先 需要 买菜 回家 回去 回来 回头 下次 怎么办 没有 不用 确认 好的 行 好吧 能否 麻烦 麻烦你 真的 还是 但是 如果 不要'):gmatch('%S+') do
+  register[w]=register[w] or 1
+end
+local links={day={time=7,person=2,action=3},time={person=3,action=3,modal=3},place={action=3},modal={action=4},person={modal=3,day=2,person=-6}}
+local objects={}
+for verb,group in pairs({['看']='电影 电视 比赛 新闻 书 病',['打']='车 电话 球 开 水 字',['坐']='车 地铁 飞机 公交 火车',['发']='给 消息 邮件 照片 文件',['吃']='饭 早饭 午饭 晚饭 什么 东西',['喝']='茶 水 咖啡',['带']='伞 手机 钱 钥匙',['等']='一下 一会 一会儿',['有']='时间 空 事 问题',['说']='话 什么 一下'}) do
+  objects[verb]={};for w in group:gmatch('%S+') do objects[verb][w]=true end
+end
+local function speech(a,b,first,last)
+  local w=b.w;local score=#b.t>1 and 2.5 or 0
+  local prev=classes[a:sub(-9)] or classes[a:sub(-6)] or classes[a:sub(-3)];local kind=classes[w]
+  if links[prev] then score=score+(links[prev][kind] or 0) end
+  local tail=a:sub(-3)
+  if (tail=='去' or tail=='在' or tail=='到') and (kind=='place' or w=='哪里' or kind=='action') then score=score+5 end
+  if tail=='是' and (w=='谁' or kind=='person') then score=score+3 end
+  if tail=='的' and kind=='place' then score=score+4 end
+  if prev=='place' and w=='的' then score=score+3 end
+  if prev=='time' and w=='几点' then score=score+6 end
+  if objects[tail] and objects[tail][w] then score=score+5 end
+  if kind=='person' and (tail=='给' or tail=='接' or tail=='等' or tail=='让' or tail=='帮' or tail=='问') then score=score+5 end
+  if kind=='person' and a:sub(-6)=='如果' then score=score+3 end
+  if tail=='请' and (kind=='action' or w=='把' or w=='稍等' or w=='问') then score=score+5 end
+  if w=='了' and prev=='action' then score=score+3 end
+  if last and tail=='了' and (w=='吗' or w=='吧') then score=score+5 end
+  if last and w=='见' and (prev=='time' or prev=='day' or prev=='place') then score=score+5 end
+  if last and w=='了' and (prev=='time' or a:sub(-6)=='几点') then score=score+3 end
+  if prev=='action' and kind=='action' then score=score+1 end
+  if prev=='place' and kind=='place' and tail~='近' then score=score-3 end
+  if (tail=='馆' or tail=='店' or tail=='厅') and w=='吃饭' then score=score+3 end
+  if tail=='个' and (kind=='place' or #b.t>1) then score=score+3 end
+  if w=='个' and (tail=='找' or tail=='一' or tail=='这' or tail=='那') then score=score+4 end
+  if last and (w=='不' or w=='把' or w=='给' or w=='的' or w=='是' or w=='想') then score=score-5 end
+  if first and (' 我 你 他 她 请 这 那 如果 今天 明天 现在 我们 '):find(' '..w..' ',1,true) then score=score+3 end
+  if #b.t==1 and ('了吧呢吗啊'):find(w,1,true) then score=score+(last and 5 or -4) end
+  if #b.t==1 and ('我你他她'):find(a:sub(-3),1,true) and a~='' then
+    if ('想要在能有不去会是还没就也把给'):find(w,1,true) then score=score+4 end
+    if ('我你他她'):find(w,1,true) then score=score-6 end
+  end
+  -- A repeated monosyllable should not earn both directional and modal
+  -- transition bonuses. Genuine reduplications still have dictionary edges.
+  if w==tail and (kind=='action' or kind=='modal' or w=='是') then score=-12 end
+  return score
+end
+local function sentence_block(env,seg,s,r,tone,p,offset,normal,host)
+  local n=#s;local keys={};local sparse=false;local all=true
+  for j=1,n do
+    local v=r:sub(j,j);local i=offset+j-1
+    if v=='_' then all=false;v='' elseif not all then sparse=true end
+    keys[j]=s:sub(j,j)..v
+    if p and (p.a[i]~='' or p.t[i]~='') then sparse=true end
+  end
+  local pure=not normal and not r:find('%l') and not sparse and tone==''
+  local function accept(x,start)
+    local j=start or 1
+    for _,cp in utf8.codes(x.w) do
+      local i=offset+j-1;local k=j-(start or 1)+1
+      if #keys[j]==2 and keys[j]~=x.d:sub(k*2-1,k*2) then return false end
+      if p and (p.t[i]~='' and p.t[i]~=x.t:sub(k,k) or p.a[i]~='' and not shape_matches(utf8.char(cp),p.a[i],x.codes and x.codes[k])) then return false end
+      j=j+1
+    end
+    return true
+  end
+  local list,seen={},{}
+  local function put(x)
+    if not seen[x.w] and #x.t==n and (not sparse or accept(x)) then
+      list[#list+1]=x;seen[x.w]=true
+    end
+  end
+  local finals=r:match('^%l*');local fixed=pins[s..finals]
+  matches('R',n,s..finals,tone,function(x)
+    if x.w==fixed then x.pinned=true;x.score=x.score+100 end
+    if x.learned or x.pinned or pure and n>=3 then put(x) end
+  end)
+  table.sort(list,better)
+  if host and all then
+    query(env.tr,table.concat(keys,"'"),seg,8,function(c,rank)
+      local x=native_row(c,keys,tone,rank)
+      if x and x.full then x.score=6-math.log(rank);put(x) end
+      return #list>=3
+    end)
+  end
+  if n>(pure and SPEECH_WINDOW or WINDOW) or #list>=3 then return list end
+  local dp={[0]={{w='',d='',t='',score=0}}}
+  for j=1,n do
+    local pool={}
+    for i=math.max(1,j-9),j do
+      local tail=fragments(s:sub(i,j),r:sub(i,j):match('^%l*'),tone:sub(i,j),pure and 6 or 4,normal,sparse and accept or nil,i,pure,pure and i==n and n>2)
+      for _,b in ipairs(tail) do
+        for _,a in ipairs(dp[i-1]) do
+          local w=a.w..b.w;local score=a.score+b.score-(pure and 23 or 17)+transition(a.w,b.w)
+          if pure then score=score+speech(a.w,b,i==1,j==n)
+          elseif all then
+            if a.w:sub(-3)=='的' and classes[b.w]=='place' then score=score+3 end
+            if j==n and #b.t==1 and ('吧吗呢了'):find(b.w,1,true) then score=score+2 end
+          end
+          if not pool[w] or pool[w].score<score then pool[w]={w=w,d=a.d..b.d,t=a.t..b.t,score=score,combined=true} end
+        end
+      end
+    end
+    local best={};for _,x in pairs(pool) do best[#best+1]=x end
+    table.sort(best,better);for i=#best,5,-1 do best[i]=nil end;dp[j]=best
+  end
+  for _,x in ipairs(dp[n]) do put(x) end
+  return list
+end
+
+-- Only complete spans are yieldable. Fixed-size local beams, short native
+-- queries, and a session-local block cache bound work during continuous typing.
+local function sentence(env,seg,s,r,tone,p,first,normal)
+  local n=#s;local host=env.tr and not env.engine.context:get_option(id..'_local')
+  if n==0 or n>EDIT_LIMIT or #tone>n then return {} end
+  local complete=#r==n and not r:find('_')
+  if #r>0 then
+    for i=1,#r do local v=r:sub(i,i);if v~='_' and not syllables[s:sub(i,i)..v] then return {} end end
+  end
+  if env.fragment_set~=parts or (env.blocks_used or 0)>256 then env.fragment_set=parts;env.blocks={};env.blocks_used=0 end
+  local function block(i,j,use_host)
+    local a,b,t=s:sub(i,j),r:sub(i,j),tone:sub(i,j);local off=first+i-1;local edit=nil
+    if p then
+      for k=off,off+j-i do if p.t[k]~='' or p.a[k]~='' then edit=p;break end end
+    end
+    local key=(normal and 'N' or 'R')..(use_host and 'H' or 'L')..a..':'..b..':'..t
+    if not edit and env.blocks[key] then return env.blocks[key] end
+    b=b..string.rep('_',#a-#b)
+    local list=sentence_block(env,seg,a,b,t,edit,off,normal,use_host)
+    if not edit then env.blocks[key]=list;env.blocks_used=env.blocks_used+1 end
+    return list
+  end
+  local list,seen={},{};local pin=pins[s..r:gsub('_','')]
+  local function put(x)
+    if not seen[x.w] and #x.t==n and #x.d==2*n then
+      local row={};for k,v in pairs(x) do row[k]=v end
+      row.full=complete;row.direct=normal;row.pinned=x.w==pin;row.score=row.score or 0
+      if row.pinned then table.insert(list,1,row) else list[#list+1]=row end;seen[x.w]=true
+    end
+  end
+  local window=not normal and not r:find('%l') and tone=='' and not p and SPEECH_WINDOW or WINDOW
+  if n<=window or complete and n<=NATIVE_LIMIT or personal_lengths[n] then
+    for _,x in ipairs(block(1,n,host and complete and n<=NATIVE_LIMIT)) do put(x) end
+  end
+  if n<=window or #list>=3 or complete and #list>0 and n<=NATIVE_LIMIT and host and list[1].host then return list end
+  local chunks={};local size=complete and host and 32 or window
+  local i=1
+  while i<=n do
+    local j=math.min(n,i+size-1)
+    if j<n and (not host or not complete) then
+      -- Avoid cutting a frequent multi-character word at a fixed boundary.
+      local function strength(k)
+        local a=s:sub(k,k+1);local b=r:sub(k,k+1):match('^%l*')
+        local x=fragments(a,b,'',1,normal,nil,nil,b=='')[1]
+        return x and x.score or 0
+      end
+      local best=strength(j)
+      for k=j-1,j-3,-1 do local q=strength(k);if q<best then j,best=k,q end end
+    end
+    local choices=block(i,j,host and complete)
+    if #choices==0 and j-i+1>WINDOW then j=i+WINDOW-1;choices=block(i,j,host and complete) end
+    if #choices==0 then return list end
+    chunks[#chunks+1]=choices;i=j+1
+  end
+  for rank=1,3 do
+    local w,d,t,any_host={},{},{},false
+    for j,choices in ipairs(chunks) do
+      local x=choices[j==#chunks and rank or 1] or choices[1]
+      w[j],d[j],t[j]=x.w,x.d,x.t;any_host=any_host or x.host
+    end
+    put({w=table.concat(w),d=table.concat(d),t=table.concat(t),combined=true,host=any_host})
+  end
+  return list
+end
 local function empty(seg,display)
   local c=Candidate(id..'_empty',seg.start,seg._end,'','无匹配 · 退格修改')
   c.preedit=display;yield(c)
@@ -1081,7 +1316,7 @@ end
 local function segments(p,seg,env,implicit)
   local left=#p.initial-#p.tones
   if left==0 then yield(Candidate(id..'_word',seg.start,seg._end,p.w,''));return end
-  local longest=p.width or (left-(p.tones=='' and 1 or 0))
+  local longest=p.width or math.min(WINDOW,left-(p.tones=='' and 1 or 0))
   local found=false
   for n=longest,p.width or 1,-1 do
     local list=constrained(p,n,env,seg)
@@ -1198,6 +1433,10 @@ end
 constrained=function(p,width,env,seg)
   local first=#p.tones+1
   local s=p.initial:sub(first,first+width-1)
+  if width>WINDOW then
+    local r={};for j=first,first+width-1 do r[#r+1]=p.r[j]=='' and '_' or p.r[j] end
+    return sentence(env,seg,s,table.concat(r),'',p,first,p.normal)
+  end
   local r=''
   for i=first,first+width-1 do r=r..(p.r[i]=='' and '_' or p.r[i]) end
   local exact,variants,seen={},{},{}
@@ -1348,24 +1587,28 @@ end
 -- Limit only the dictionary window, never the user's stream of initials.
 local function stream_candidates(input,seg,env)
   local long={}
-  if #input>16 then
+  if #input>EDIT_LIMIT and personal_lengths[#input] then
     matches('R',#input,input,'',function(x) long[#long+1]=x end)
     table.sort(long,better)
     for _,x in ipairs(long) do
       local c=Candidate(id,seg.start,seg._end,x.w,candidate_comment(x));c.preedit=input;yield(c)
     end
   end
-  local lists={}
-  for n=math.min(16,#input-1),1,-1 do
-    local head=input:sub(1,n)
-    local list={}
-    matches('R',n,head,'',function(x)
-      if x.w==(pins[head] or defaults[head]) then x.score=x.score+100 end
-      list[#list+1]=x
-    end)
-    if #list>0 then
-      table.sort(list,better);lists[#lists+1]=list
+  local key=input:sub(1,WINDOW);local lists={}
+  if #input>WINDOW and env.prefix_key==key and env.prefix_set==parts then lists=env.prefix_lists
+  else
+    for n=math.min(WINDOW,#input-1),1,-1 do
+      local head=input:sub(1,n);local list={}
+      matches('R',n,head,'',function(x)
+        if x.w==(pins[head] or defaults[head]) then x.score=x.score+100 end
+        list[#list+1]=x
+      end)
+      if #list>0 then
+        table.sort(list,better);for i=#list,21,-1 do list[i]=nil end
+        lists[#lists+1]=list
+      end
     end
+    if #input>WINDOW then env.prefix_key,env.prefix_set,env.prefix_lists=key,parts,lists end
   end
   -- Round-robin so single characters are available even after a frequent prefix.
   for i=1,20 do
@@ -1406,26 +1649,58 @@ function M.T.func(input,seg,env)
   -- Lookup is bounded, composition is not. Keep one non-committing span
   -- for long raw text or a new spelling following an unlocked tone.
   local initials_only=not normal and input:match('^%l+$') and input==ctx.input
-  if initials_only and #input>32 then stream_candidates(input,seg,env);return end
-  if input:find('%d%l') or #input:match('^%l+')>32 then
+  if input:find('%d%l') then
     empty(seg,literal(ctx,input));return
   end
-  local v=extend(env,seg,input,normal,nil,lookup(input,normal))
-  if initials_only and #input>16 and #v.list==0 then stream_candidates(input,seg,env);return end
-  local head=ranked_head(ctx,v.list)
-  local list=v.list
-  if head then
-    list={};for i,x in ipairs(v.list) do list[i]=head[i] or x end
+  local letters,digits=input:match('^(%l+)(%d*)$');local len=#letters
+  local v={list={}}
+  if len>32 then
+    local n=math.ceil(len/2);local a,b
+    if normal then a,b=split_direct(letters) else a,b=letters:sub(1,n),letters:sub(n+1) end
+    if normal or len%2==0 then v.list=sentence(env,seg,a,b,digits:gsub('.',tr),nil,1,normal) end
+    if digits=='' and not ctx:get_option(id..'_local') then
+      query(env.ph,input,seg,4,function(c) if c.text~='' then table.insert(v.list,1,{custom=true,w=c.text,t='',d=input}) end end)
+    end
+  else
+    v=extend(env,seg,input,normal,nil,lookup(input,normal))
+    v=prefer_complete_backfill(env,seg,input,normal,v)
   end
+  local head=ranked_head(ctx,v.list)
+  if head then
+    local reordered={};for i,x in ipairs(v.list) do reordered[i]=head[i] or x end
+    v={valid=v.valid,list=reordered}
+  end
+  if initials_only and len>=4 and len<=EDIT_LIMIT then
+    local pure=sentence(env,seg,input,'','',nil,1,false)
+    local first=v.list[1];local protect=first and (first.pinned or first.learned or first.custom or first.full or not first.combined and not first.host)
+    -- Keep real host words available even when four initials also form two pairs.
+    local host_word
+    if len<=6 and env.tr and not ctx:get_option(id..'_local') then
+      local keys={};for i=1,len do keys[i]=input:sub(i,i) end
+      query(env.tr,table.concat(keys,"'"),seg,10,function(c,rank)
+        if c.type~='sentence' then host_word=native_row(c,keys,'',rank) end
+        return host_word~=nil
+      end)
+    end
+    local merged,seen={},{}
+    local function add(x) if x and not seen[x.w] then merged[#merged+1]=x;seen[x.w]=true end end
+    if protect and not (pure[1] and (pure[1].pinned or pure[1].personal) and not first.pinned) then add(first) end
+    if len>=7 or pure[1] and (pure[1].pinned or pure[1].personal) or len>=5 and not protect and (not first or first.combined) then add(pure[1]) end
+    for i=1,math.min(2,#v.list) do add(v.list[i]) end
+    add(host_word);add(pure[1]);add(pure[2]);for _,x in ipairs(v.list) do add(x) end
+    v.list=merged
+  end
+  if len>32 and #v.list==0 and not initials_only then empty(seg,literal(ctx,input));return end
+  local list=v.list
   list=mix_fuzzy(env,seg,input,normal,list)
   for _,x in ipairs(list) do
     local c=Candidate(x.custom and id..'_custom' or id,seg.start,seg._end,x.w,candidate_comment(x))
-    c.preedit=ctx.caret_pos==#ctx.input and phase_display(input,normal,x) or input:gsub('%d',tr);yield(c)
+    c.preedit=ctx.caret_pos==#ctx.input and len<=32 and phase_display(input,normal,x) or input:gsub('%d',tr);yield(c)
   end
   if initials_only and #input>1 and (#list==0 or #input>16) then stream_candidates(input,seg,env) end
   alternate(env,seg,input,normal,list)
   local first=list[1]
-  if normal or (first and first.full and not first.direct) then
+  if len<=32 and (normal or (first and first.full and not first.direct)) then
     local start=base_edit(input,normal,false)
     if start and #start.initial>1 then start.segment=true;segments(start,seg,env,true) end
   end
@@ -1504,7 +1779,7 @@ local function fill(ctx,p,field,v,key)
   else
     while i<=#p.initial and p[field][i]~='' do i=i+1 end
     if i>#p.initial then
-      if field=='r' and p.pending and #p.pending<16 then apply_event(ctx,p,'X'..v) end
+      if field=='r' and p.pending and #p.pending<EDIT_LIMIT then apply_event(ctx,p,'X'..v) end
       return
     end
   end
@@ -1626,7 +1901,7 @@ function M.P.func(key,env)
   end
   -- The spelling no longer has a dictionary interpretation. Stay in
   -- the same context until undo restores one or the user submits raw text.
-  if #s>0 and (s:find('%d%l') or (#s:match('^%l+')>32 and (normal or s:find('%d')))) then
+  if #s>0 and s:find('%d%l') then
     if k:match('^%l$') then ctx:push_input(k) end
     return 1
   end
@@ -1660,14 +1935,14 @@ function M.P.func(key,env)
     return 1
   end
   if p and p.extending and k:match('^%a$') then
-    if #p.initial<16 then apply_event(ctx,p,'I'..k) end
+    if #p.initial<EDIT_LIMIT then apply_event(ctx,p,'I'..k) end
     return 1
   end
   if act=='lock' then
     if p and not p.segment then
       if p.pending then apply_event(ctx,p,'L')
       else show(ctx,'') end
-    elseif not p and #s<=16 and not s:find('%d') then show(ctx,s..':L:') end
+    elseif not p and #s<=EDIT_LIMIT and not s:find('%d') then show(ctx,s..':L:') end
     return 1
   end
   if act=='segment' then
@@ -1686,7 +1961,7 @@ function M.P.func(key,env)
       else apply_event(ctx,p,'S') end
     elseif not p then
       local initial=base_edit(s,normal,false)
-      if not normal and not s:find('%d') and #s<=16 and (not cand or (cand.comment:match(' (%d+)$') or ''):len()==#s) then initial=base_edit(s,false,true) end
+      if not normal and not s:find('%d') and #s<=EDIT_LIMIT and (not cand or (cand.comment:match(' ([1-5?]+)$') or ''):len()==#s) then initial=base_edit(s,false,true) end
       if initial and #initial.initial>1 then show(ctx,s..(#initial.initial==#s and ':L:' or ':P:')..'|S') end
     end
     return 1
@@ -1695,7 +1970,7 @@ function M.P.func(key,env)
     if not p then
       local raw=s:match('^(%l+)')
       local n=cand and #(cand.comment:match(' ([1-5?]+)$') or '') or 0
-      local kind=(normal or #raw>16 or #s>#raw or (n>0 and n<#raw)) and 'P' or 'L'
+      local kind=(normal or #raw>EDIT_LIMIT or #s>#raw or (n>0 and n<#raw)) and 'P' or 'L'
       p=replay(s,normal,s..':'..kind..':')
     end
     if p then
@@ -1721,7 +1996,8 @@ function M.P.func(key,env)
       local digits=s:match('%d+$') or ''
       local actual=#k==1 and k or ("';/.,"):sub(tonumber(t),tonumber(t))
       ctx:set_property(raw_tones,(ctx:get_property(raw_tones) or ''):sub(1,#digits)..actual)
-      if lookup(s..digit,normal).valid then ctx:push_input(digit)
+      if #s:match('^%l+')>32 and #digits<math.ceil(#s:match('^%l+')/2) then ctx:push_input(digit)
+      elseif lookup(s..digit,normal).valid then ctx:push_input(digit)
       elseif cand and (cand.comment:find('宿主 ',1,true) or ctx:get_option(fuzzy_key)) then ctx:push_input(digit);if not ctx:has_menu() then ctx:pop_input(1) end end
     end
     return 1
@@ -1759,9 +2035,9 @@ function M.P.func(key,env)
         dialect(stem:sub(1,1),stem:sub(2),function(a,b) if not use_aux then try_reading(a..b) end end)
       end
     end
-    if p and p.pending and not use_aux and #p.pending<16 then apply_event(ctx,p,'B'..k:lower())
+    if p and p.pending and not use_aux and #p.pending<EDIT_LIMIT then apply_event(ctx,p,'B'..k:lower())
     elseif p then fill(ctx,p,'a',k)
-    elseif #s<16 and not s:find('%d') then
+    elseif #s<EDIT_LIMIT and not s:find('%d') then
       ctx:set_property(journal,s..k:lower()..':B:');ctx:push_input(k:lower())
     end
     return 1

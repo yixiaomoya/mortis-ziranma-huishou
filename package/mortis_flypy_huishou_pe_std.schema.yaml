@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_flypy_huishou_pe_std
   name: 归鹤码·PE·标准26键
-  version: '0.1.10'
+  version: '0.1.11'
   language: zh
   input_scheme: external
   author: [逸筱墨]
