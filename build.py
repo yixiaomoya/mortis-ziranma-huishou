@@ -5,22 +5,22 @@ from io import BytesIO
 from hashlib import sha256
 base = Path(__file__).resolve().parent
 source = base / 'package'
-archive = base / '归鹤码-PE-0.1.11.zip'
+archive = base / '归鹤码-PE-0.1.13.zip'
 entries = [
-    ('mortis_flypy_huishou_pe_std.schema.yaml', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_huishou_pe.std.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('lua/mortis_flypy_huishou_pe_std.lua', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/手机使用说明.md', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/归鹤配置.html', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/SOURCES.md', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-jieba.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-pypinyin.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-pinyin-data.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-phrase-pinyin-data.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-Unicode.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-GPL-3.0.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
-    ('mortis_flypy_pe_docs/LICENSE-LGPL-3.0.txt', (2027, 1, 1, 0, 0, 0), 3, 2175008768),
+    ('lua/mortis_flypy_huishou_pe_std_v0_1_13.lua', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_huishou_pe.std.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_huishou_pe_std.schema.yaml', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-GPL-3.0.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-LGPL-3.0.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-Unicode.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-jieba.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-phrase-pinyin-data.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-pinyin-data.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/LICENSE-pypinyin.txt', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/SOURCES.md', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/归鹤配置.html', (2027, 1, 2, 4, 15, 0), 0, 25165824),
+    ('mortis_flypy_pe_docs/手机使用说明.md', (2027, 1, 2, 4, 15, 0), 0, 25165824),
 ]
 
 def make():
