@@ -1,7 +1,7 @@
 schema:
   schema_id: mortis_xundao_pe_std
   name: 循道码·标准26键
-  version: '0.1.7'
+  version: '0.1.8'
   language: zh
   input_scheme: external
   author: [逸筱墨]
