@@ -28,9 +28,9 @@ with ZipFile(here/f'循道码-PE-{version}.zip') as z:
     assert meta['engine']['processors'][0].startswith('lua_processor')
     assert 'mortis_xundao_pe_docs/循道配置.html' in z.namelist()
     assert meta['schema']['schema_id']==standard and meta['translator']['prism']==standard
-    assert meta['engine']['processors'][0]=='lua_processor@*'+standard+'*P'
-    assert meta['engine']['translators'][0]=='lua_translator@*'+standard+'*T'
-    assert 'lua/'+standard+'.lua' in z.namelist() and name+'.std.txt' in z.namelist()
+    assert meta['engine']['processors'][0]=='lua_processor@*'+'mortis_xundao_pe_std_v0_1_9'+'*P'
+    assert meta['engine']['translators'][0]=='lua_translator@*'+'mortis_xundao_pe_std_v0_1_9'+'*T'
+    assert 'lua/'+'mortis_xundao_pe_std_v0_1_9'+'.lua' in z.namelist() and name+'.std.txt' in z.namelist()
     z.extractall(test)
 # A stale engine and layout must neither be loaded nor rewritten by the new package.
 (test/'lua'/(name+'.lua')).write_text('error("legacy module loaded")',encoding='utf8')
@@ -657,7 +657,8 @@ try:
         assert key('rgkh vnif')[2][0]=='智能'
         assert key('rgvn!@7kh1.if1')[0]=='人工智能'
         assert '人工智能' in (test/(name+'.words.txt')).read_text('utf8')
-        assert key('vg nh \x01')[0]=='中国你好'
+        option('pure_first',True)  # 测试两组简拼合词，不采用单字声韵解读
+        got=key('vg nh \x01');assert got[0]=='中国你好',got
         assert '中国你好' in (test/(name+'.words.txt')).read_text('utf8')
         second=key('nh')[2][1];assert key('nh_\x02')[2][0]==second
         assert key('nh\x02')[2][0]=='你好'

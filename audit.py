@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent
 def audit(z):
     assert z.testzip() is None
     files = {ENTRY+'.schema.yaml', NAME+'.std.txt',
-             'lua/'+ENTRY+'.lua', DOCS+'/循道配置.html'}
+             'lua/'+'mortis_xundao_pe_std_v0_1_9'+'.lua', DOCS+'/循道配置.html'}
     files.update(DOCS+'/'+item for item in ('LICENSE', 'SOURCES.md', '手机使用说明.md',
         'LICENSE-jieba.txt', 'LICENSE-pypinyin.txt', 'LICENSE-phrase-pinyin-data.txt',
         'LICENSE-pinyin-data.txt', 'LICENSE-Unicode.txt', 'LICENSE-GPL-3.0.txt', 'LICENSE-LGPL-3.0.txt'))
@@ -26,15 +26,15 @@ def audit(z):
     assert config['translator']['prism'] == ENTRY
     assert config['translator']['dictionary'] == 'rime_ice'
     assert config['menu'] == {'page_size':5}
-    assert config['engine']['processors'][0] == 'lua_processor@*'+ENTRY+'*P'
-    assert config['engine']['translators'][0] == 'lua_translator@*'+ENTRY+'*T'
-    assert {x['name'] for x in config['switches']} == {'ascii_mode'} | {NAME+'_'+k for k in ('normal','context','manual','private','local','fuzzy','second_aux')}
+    assert config['engine']['processors'][0] == 'lua_processor@*'+'mortis_xundao_pe_std_v0_1_9'+'*P'
+    assert config['engine']['translators'][0] == 'lua_translator@*'+'mortis_xundao_pe_std_v0_1_9'+'*T'
+    assert {x['name'] for x in config['switches']} == {'ascii_mode'} | {NAME+'_'+k for k in ('normal','context','manual','private','local','fuzzy','second_aux','pure_first')}
     assert all('reset' not in x for x in config['switches'] if x['name']!='ascii_mode')
     assert 'Copyright (c) 2023 浩瀚猫' in z.read(DOCS+'/SOURCES.md').decode('utf8')
     meta=config['schema']
-    assert (meta['schema_id'],meta['name'],meta['language'],meta['input_scheme'])==(ENTRY,'循道码·标准26键','zh','external')
+    assert (meta['schema_id'],meta['name'],meta['language'],meta['input_scheme'])==(ENTRY,'循道码·标准26键 0.1.9 正式版','zh','external')
     version=meta['version']
-    for f in ('lua/'+ENTRY+'.lua',DOCS+'/手机使用说明.md'):
+    for f in ('lua/'+'mortis_xundao_pe_std_v0_1_9'+'.lua',DOCS+'/手机使用说明.md'):
         assert version in z.read(f).decode('utf8').splitlines()[0].replace('｜',' ').split()
     page=z.read(DOCS+'/循道配置.html').decode('utf8')
     assert NAME in page and 'cy_follow' in page and 'backspace_undo' in page

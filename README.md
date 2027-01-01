@@ -1,6 +1,8 @@
-# 循道码 PE 0.1.8｜首道双拼 · CyIME 1.16.14
+# 循道码 PE 0.1.9｜首道双拼 · CyIME 1.16.14
 
-[下载 循道码 PE 0.1.8 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.8/mortis-xundao-PE-0.1.8.zip) · [校验文件](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.8/SHA256SUMS.txt) · [通用改键 0.1.15](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-pe-config-0.1.15.xipk)
+中文空码逐键输入 `mpeinfo` 核对实际运行的 Lua 版本，按 `n` 或退格退出。`mpeview` 查看绑定，`mpekalu` 查轻声，`mpekaku` 查四声；`a/d` 换项、`w/s` 选键、`x` 申请解绑，核对后 `y` 确认或 `n` 取消。若出现普通中文候选，勿确认，请核对方案并重新部署、重启 CyIME。`mpepure` 临时切换简拼优先，长期使用请在方案菜单选择。
+
+[下载 循道码 PE 0.1.9 · ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.9/mortis-xundao-PE-0.1.9.zip) · [校验文件](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.9/SHA256SUMS.txt) · [通用改键 0.1.16](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.15/mortis-pe-config-0.1.16.xipk)
 
 本版支持超过 16 字的完整补韵、普通双拼和纯简拼，修复长串末位大写漏键，调整上下文与简拼候选的排序。长句按窗口组合，不会逐块自动上屏。简拼有歧义时，先用 `!` 明确声母数或按 `@` 分段。
 
@@ -18,7 +20,7 @@
 
 内置通用改键码识别，无需插件。例 `mpeadou` 将锁定改为 `%`，`mpeaaal` 撤销本方案改键；都需 `y` 确认，`n` 取消。保留 `.pe-bindings.txt` 和 `.digit-mode.txt`。旧全局 qwerty 手势不是方案绑定；若所有键盘都出现旧角标，请先导出备份，只恢复相关手势，不要重置整个应用。
 
-[方案 ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.8/mortis-xundao-PE-0.1.8.zip) · [手机说明](./package/mortis_xundao_pe_docs/手机使用说明.md) · [离线配置页](./package/mortis_xundao_pe_docs/循道配置.html) · [数据来源与许可](./package/mortis_xundao_pe_docs/SOURCES.md) · 通用改键（四套共用）
+[方案 ZIP](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.9/mortis-xundao-PE-0.1.9.zip) · [手机说明](./package/mortis_xundao_pe_docs/手机使用说明.md) · [离线配置页](./package/mortis_xundao_pe_docs/循道配置.html) · [数据来源与许可](./package/mortis_xundao_pe_docs/SOURCES.md) · 通用改键（四套共用）
 
 本方案独立维护，使用首道双拼键位和 `mortis_xundao_pe` 数据前缀。先备份个人文件和旧包，使用旧入口（`_plain`）时先切回主入口。新版不打包 CJ 专属布局或兼容入口，不会主动删除旧布局；如仍显示旧入口，请停用。早期「回首码」的 `mortis_shoudao_huishou_pe` 是不同标识，不会自动迁移。需要回退时先恢复插件补丁、停用插件，换回同分支旧包和对应的数据备份，重新部署。不同方案不交换个人文件。
 
