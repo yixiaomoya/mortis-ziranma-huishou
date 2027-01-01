@@ -1,3 +1,5 @@
 # 保持生成词表与上游许可原文的字节不受 Windows 自动换行转换影响。
 *.lex -text -diff
 LICENSE-*.txt -text
+PE/package/** -text
+PE/通用改键/plugin/** -text

@@ -25,8 +25,8 @@ function plugin.getSettingsSchema()
     {section='四套 PE 共用 · 单项改键',type='select',key='binding',label='新键',options=options,defaultValue='%',helpText='选择主键盘能送出的半角键。替换该功能的绑定；恢复此项可撤销。'},
     {section='四套 PE 共用 · 单项改键',type='button',key='generate',label='生成本次改键码',helpText='记下 7 个小写字母。切到要改的方案，使用中文模式，在空白便签逐键输入，不粘贴。核对后按 y 确认，按 n 取消。看到结果再按退格。'},
     {section='数字补调',type='button',key='toneCode',label='查看数字补调切换码',helpText='标准版中文空码逐键输入；出现提示后才按 y，退格退出。'},
-    {section='方案检查',type='button',key='checkSchemes',label='检查四套标准入口',helpText='核对登记和启用状态，不代表键盘正在使用该入口。'},
-    {section='方案检查',type='button',key='routeStandard',label='登记已启用标准入口的按键',helpText='仅在大写和符号未送达时使用。不改布局、个人词库或其他方案。'},
+    {section='方案检查',type='button',key='checkSchemes',label='检查四套双拼入口（含墨然两代）',helpText='墨然两代分别显示。只检查登记和启用，不判断当前方案、版本或部署状态。'},
+    {section='方案检查',type='button',key='routeStandard',label='登记已启用双拼入口的按键',helpText='仅在符号、大写未送达时使用。将登记列表中明确启用的受支持入口，包括同时启用的墨然两代；不改布局或个人文件。'},
     {section='恢复',type='button',key='resetCode',label='生成全部还原码',helpText='只恢复输入还原码的方案，不影响其他方案、词频或导入设置。'}
   }
 end
@@ -40,15 +40,15 @@ function plugin.generate()
 end
 function plugin.resetCode() return encode(0,0)..'  ·  撤销所有插件改键（未应用）' end
 local schemes={
-  {'墨然','mortis_ziranma_huishou_pe'}, {'归鹤','mortis_flypy_huishou_pe'},
+  {'墨然 gen2','mortis_ziranma_pe_gen2'}, {'墨然原标准版','mortis_ziranma_huishou_pe'}, {'归鹤','mortis_flypy_huishou_pe'},
   {'回音','mortis_pyjj_huishou_pe'}, {'循道','mortis_xundao_pe'}
 }
 function plugin.toneCode()
-  return 'mpetone · 在「标准26键」中文空码逐键打，看到提示按 y 确认、n 取消。普通中文候选请先检查入口，勿直接按 y。'
+  return 'mpetone · 在对应方案中文空码逐键打，看到提示按 y 确认、n 取消。普通中文候选请先检查入口，勿直接按 y。'
 end
 local function inspectSchemes(route)
   local r=host and host.rime
-  if not r or not r.schemas then return '无法读取方案列表，请在 CyIME 方案管理中核对「标准26键」。' end
+  if not r or not r.schemas then return '无法读取方案列表，请在 CyIME 方案管理中核对当前入口。' end
   local ok,rows=pcall(function() return r.schemas() end)
   if not ok or type(rows)~='table' then return '无法读取方案列表，请手动核对。' end
   local states={}
@@ -57,27 +57,40 @@ local function inspectSchemes(route)
     local sid=item.id or item.schema_id or item.schemaId or (type(row)=='string' and row) or k
     local enabled=item.enabled
     if enabled==nil then enabled=item.isEnabled end
-    if enabled==true or enabled=='true' or enabled==1 then states[sid]='已启用'
-    elseif enabled==false or enabled=='false' or enabled==0 then states[sid]='未启用'
-    else states[sid]='已登记' end
+    if type(sid)=='string' then
+      local state='已登记'
+      if enabled==true or enabled=='true' or enabled==1 then state='已启用'
+      elseif enabled==false or enabled=='false' or enabled==0 then state='未启用' end
+      if states[sid] and states[sid]~=state then state='状态冲突' end
+      states[sid]=state
+    end
   end
   local report={}
   for _,scheme in ipairs(schemes) do
     local base=scheme[2];local sid=base..'_std'
     local state=states[sid] or ((states[base] or states[base..'_plain'] or states[base..'_digits'] or states[base..'_digits_plain']) and '仅旧入口' or '未列出')
     if route and state=='已启用' then
-      local accepted,done=pcall(function()
-        local chars={}
-        for i=33,126 do local ch=string.char(i);if not ch:match('[a-zA-Z]') then chars[#chars+1]=ch end end
-        if r.setCapitalsMode(sid,'always')==false then return false end
-        if r.setCommitChars(sid,table.concat(chars))==false then r.setCapitalsMode(sid,'off');return false end
-        return true
-      end)
-      state=accepted and done and '已登记按键' or '登记失败'
+      local chars={}
+      for i=33,126 do
+        local ch=string.char(i)
+        if not ch:match('[a-zA-Z]') then chars[#chars+1]=ch end
+      end
+      -- Do not disable a previously configured route on partial failure.
+      if not r.setCapitalsMode or not r.setCommitChars then state='缺少登记接口'
+      else
+        local okCap,cap=pcall(function() return r.setCapitalsMode(sid,'always') end)
+        if not okCap or cap==false then state='大写登记失败'
+        else
+          local okChars,symbolsDone=pcall(function() return r.setCommitChars(sid,table.concat(chars)) end)
+          if not okChars or symbolsDone==false then state='符号登记失败，大写可能已登记'
+          elseif cap==true and symbolsDone==true then state='已登记按键'
+          else state='已请求登记，请试打' end
+        end
+      end
     end
     report[#report+1]=scheme[1]..'：'..state
   end
-  return table.concat(report,'；')..'。请在键盘上选带「标准26键」的入口。'
+  return table.concat(report,'；')..'。墨然 gen2 请选择「墨然码 PE 0.1.14 正式版」，其余请选择「标准26键」。'
 end
 function plugin.checkSchemes() return inspectSchemes(false) end
 function plugin.routeStandard() return inspectSchemes(true) end

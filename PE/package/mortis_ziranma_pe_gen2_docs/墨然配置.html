@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"><title>墨然码 PE · 离线配置</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ec;color:#1f302e;font:16px/1.65 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:32px 18px 64px}header{border-top:5px solid #125647;padding:18px 0}h1{font-size:1.9rem;margin:5px 0}h2{font-size:1.16rem;margin:0 0 9px}p{margin:8px 0}small,.muted{color:#52645e}section{background:#fffefa;padding:20px;margin:15px 0;border:1px solid #d6ddd6;border-radius:12px}code,pre{overflow-wrap:anywhere;white-space:pre-wrap;font-family:ui-monospace,monospace}pre{padding:12px;background:#eef4ed;border-radius:6px;min-height:74px}label{display:block;margin:7px 0}select,button{font:inherit;min-height:44px;border-radius:7px;border:1px solid #91a89f;padding:6px 12px;background:white;color:inherit}select{width:100%;display:block;margin-top:4px}button{cursor:pointer}button.primary{color:white;background:#125647;border-color:#125647}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;flex-wrap:wrap;gap:10px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px 18px}.bad{color:#a0361f;font-weight:600}.badge{letter-spacing:.08em;color:#125647;font-weight:700}input[type=checkbox]{min-width:20px;min-height:20px;vertical-align:middle;accent-color:#125647}details{margin-top:16px}summary{cursor:pointer}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #d89330;outline-offset:3px}</style></head>
+<body><main><header><div class="badge">墨然码 PE · 0.1.14 正式版</div><h1>按键与输入偏好</h1><p>仅适用于 gen2。离线运行，不访问个人目录，不自动改键。</p><small>方案 ID：<code>mortis_ziranma_pe_gen2_std</code></small></header>
+<section><h2>功能键</h2><p class="muted">每项可保留默认值或改用一个半角键。改键会替换该动作的默认绑定。数字、字母和其他功能占用的符号不在备用键中。</p><div class="grid" id="fields"></div><details><summary>手机上的符号和数字</summary><p>原版默认 26 键实测：下滑 Q、W 分别为 !、@；下滑 J、K 为半角 [、]。上滑 J、K 是中文【】，会直接上屏。请以当前布局实际送出的字符为准。</p><p>1–5 默认选号；分段时 6–8 限字、9/0 缩放范围。输入 mpetone 后按 y 切换数字补调，按 n 取消。不要在空码状态测试选号。大写可用 Shift 加字母或从 Shift 拖动；普通角标文本不一定作为按键发送。</p></details></section>
+<section><h2>偏好</h2><label><input type="checkbox" id="history"> 退格按操作历史撤销（默认删当前位最后一键）</label><label><input type="checkbox" id="second"> 默认开启二键转辅</label><label><input type="checkbox" id="follow" checked> 跟随 CyIME 双拼模糊音与纠错设置</label><p class="muted">同代方案开关已保存的值可能优先；数字模式和独立改键覆盖不会被本页重置。</p></section>
+<section><h2>检查并导出</h2><div id="status" role="status" aria-live="polite"></div><pre id="preview"></pre><p><code id="filename"></code></p><div class="row"><button class="primary" id="save" type="button">下载设置</button><button id="reset" type="button">还原本页默认值</button></div><p id="downloadTip" role="status"></p><p>先备份同名文件。本页生成一份新设置，不会合并已有自定义项。已有个人辅助码或其他规则时，请只合并需要的行。将设置放入 Rime 用户目录，与主方案同级，重新部署并切回方案。不能直接访问目录时，可把文件加入方案 ZIP 根目录后再导入。</p><p>本页不更改宿主角标手势、全局键盘、词频、固定项或学习记录。恢复本页默认值不会清空设备数据。</p></section></main>
+<script id="logic">
+'use strict';
+const filename='mortis_ziranma_pe_gen2.settings.txt';
+const bindings=[['lock','锁定','! Tab'],['segment','分段','@ Shift+Tab'],['extend','追加','+'],['prev','前一位','( ['],['next','后一位',') ]'],['tone1','一声',"'"],['tone2','二声',';'],['tone3','三声','/'],['tone4','四声','.'],['tone5','轻声',',']];
+const spare=['%','&','?','^','|','_'];
+function makeConfig(values){
+ const lines=[],owners=new Map();
+ for(const [id,label,defaults] of bindings){
+  const chosen=values[id]||'';
+  if(chosen&&!spare.includes(chosen))throw Error(label+'：不支持这个键。');
+  for(const key of (chosen||defaults).split(' ')){
+   if(owners.has(key))throw Error(key+' 同时分配给了「'+owners.get(key)+'」和「'+label+'」。请换一个键。');
+   owners.set(key,label);
+  }
+  if(chosen)lines.push('key '+id+' '+chosen);
+ }
+ for(const [id,k] of [['history','backspace_undo'],['second','second_aux'],['follow','cy_follow']])lines.push(k+' '+(values[id]?'1':'0'));
+ return lines.join('\n')+'\n';
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+for(const [id,label,defaults] of bindings){const node=document.createElement('label');node.textContent=label;const select=document.createElement('select');select.id=id;select.add(new Option('默认：'+defaults,''));for(const key of spare)select.add(new Option(key,key));node.append(select);el('fields').append(node);}
+el('filename').textContent=filename;
+function update(){const values={};for(const [id] of bindings)values[id]=el(id).value;for(const id of ['history','second','follow'])values[id]=el(id).checked;el('downloadTip').textContent='';try{const text=makeConfig(values);el('preview').textContent=text;el('status').className='';el('status').textContent='本页键位无重复，请核对实际键盘能否发送这些符号。';el('save').disabled=false;return text;}catch(e){el('status').className='bad';el('status').textContent=e.message;el('save').disabled=true;el('preview').textContent='';return null;}}
+document.addEventListener('change',update);
+el('reset').onclick=()=>{for(const [id] of bindings)el(id).value='';el('history').checked=false;el('second').checked=false;el('follow').checked=true;update();};
+el('save').onclick=()=>{const text=update();if(!text)return;const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);el('downloadTip').textContent='已请求下载。请确认文件名没有被加上 (1) 或重复扩展名。';};update();
+</script></body></html>

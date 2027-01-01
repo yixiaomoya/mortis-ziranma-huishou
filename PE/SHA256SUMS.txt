@@ -1,0 +1,2 @@
+989f784467b4f308be44a228edf4f53824a87d12cc4ab9b3767dfe2d69dffcc1  mortis-pe-config-0.1.15.xipk
+d60b5bf6112b5bf3f67e74126985a309142018e3e39539aeaaea64cdb98bb56e  mortis-ziranma-huishou-PE-0.1.14.zip

@@ -13,15 +13,31 @@ lib.luaL_newstate.restype=c.c_void_p;state=c.c_void_p(lib.luaL_newstate());asser
 try:
     lib.luaL_openlibs(state)
     script=b'local plugin=(function()\n'+code+b'\nend)()\n'+r"""
-local calls={}
-local function record(s) assert(s=='mortis_ziranma_huishou_pe_std');calls[#calls+1]=s end
-host={config={get=function() return nil end},rime={schemas=function() return {{id='mortis_ziranma_huishou_pe_std',enabled=true},{id='mortis_flypy_huishou_pe',enabled=true},{id='mortis_xundao_pe_std',enabled=false},{id='unrelated',enabled=true}} end,setCapitalsMode=record,setCommitChars=record}}
-assert(plugin.onLoad() and #calls==0)
-assert(plugin.generate():sub(1,7)=='mpeadou' and plugin.resetCode():sub(1,7)=='mpeaaal')
-assert(plugin.toneCode():sub(1,7)=='mpetone')
-assert(plugin.checkSchemes():find('仅旧入口',1,true) and #calls==0)
-assert(plugin.routeStandard():find('已登记按键',1,true) and #calls==2)
+local calls,fields={},{}
+local ids={'mortis_ziranma_pe_gen2_std','mortis_ziranma_huishou_pe_std','mortis_flypy_huishou_pe_std','mortis_pyjj_huishou_pe_std','mortis_xundao_pe_std'}
+local function cap(s,m) assert(m=='always');calls[#calls+1]=s;return true end
+local function chars(s,x) assert(calls[#calls]==s and #x==42 and not x:match('%a'));for i=33,126 do local ch=string.char(i);assert((x:find(ch,1,true)~=nil)==(not ch:match('%a'))) end;calls[#calls+1]=s;return true end
+local rows={{schemaId=ids[1],isEnabled=true},{schema_id=ids[2],enabled=1},{id=ids[3],enabled='true'},[ids[4]]={enabled=true},[ids[5]]={enabled=true},{id='not_ours',enabled=true},{id='mortis_xundao_pe_digits',enabled=true}}
+host={config={get=function(k) return fields[k] end},rime={schemas=function() return rows end,setCapitalsMode=cap,setCommitChars=chars}}
+assert(plugin.onLoad() and #calls==0 and plugin.checkSchemes():find('gen2') and #calls==0)
+assert(plugin.generate():sub(1,7)=='mpeadou' and plugin.resetCode():sub(1,7)=='mpeaaal' and plugin.toneCode():sub(1,7)=='mpetone')
+assert(plugin.routeStandard():find('已登记按键',1,true) and #calls==10)
+for i,v in ipairs(ids) do assert(calls[i*2-1]==v and calls[i*2]==v) end
+calls={};rows={{id=ids[1],enabled=false},ids[2],{id=ids[3],enabled=true},{id=ids[3],enabled=false},{id='mortis_xundao_pe_digits',enabled=true},{id='not_ours',enabled=true}}
+local msg=plugin.routeStandard();assert(msg:find('状态冲突') and msg:find('仅旧入口') and #calls==0)
+rows={{id=ids[1],enabled=true}};host.rime.setCommitChars=nil;assert(plugin.routeStandard():find('缺少') and #calls==0)
+host.rime.setCommitChars=function() error('stub') end;assert(plugin.routeStandard():find('符号登记失败') and #calls==1)
+host.rime.setCapitalsMode=function() return false end;assert(plugin.routeStandard():find('大写登记失败'))
+host.rime.schemas=function() error('stub') end;assert(plugin.checkSchemes():find('无法'))
 host.rime=nil;assert(plugin.generate():sub(1,7)=='mpeadou' and plugin.checkSchemes():find('无法',1,true))
+local form=plugin.getSettingsSchema();local seen={};local count=0
+for i,title in ipairs(form[1].options) do for j,key in ipairs(form[2].options) do
+ fields.target=title;fields.binding=key;local value=plugin.generate():sub(1,7)
+ if value:sub(1,3)=='mpe' then
+  local x,y,z,h=value:byte(4,7);x,y,z=x-97,y-97,z-97;assert(676*x+26*y+z==i*64+j-1 and h==97+(11+3*x+5*y+7*z)%26 and not seen[value]);seen[value]=true;count=count+1
+ else assert((i>=8 and i<=12 and j>=7 and j<=11) or ((i==18 or i==19) and j>=2 and j<=11)) end
+end end
+assert(#form[1].options==33 and #form[2].options==43 and count==1374)
 """.encode()
     if lib.luaL_loadstring(state,script) or lib.lua_pcallk(state,0,0,0,0,None):
         lib.lua_tolstring.restype=c.c_char_p;raise RuntimeError(lib.lua_tolstring(state,-1,None).decode())
@@ -36,7 +52,7 @@ with ZipFile(apk) as z:
             if not path.exists():path.write_bytes(z.read(f))
 entries=[]
 for d,title in [('PE','墨然码'),('PE-小鹤双拼','归鹤码'),('PE-拼音加加','回音码'),('PE-首道双拼','循道码')]:
-    project=root/d if d=='PE' else root.parent/d;schema=next((project/'package').glob('*_std.schema.yaml'));meta=yaml.safe_load(schema.read_bytes())['schema'];entry=meta['schema_id'];entries.append(entry)
+    project=root/d if d=='PE' else root.parent/d;schema=(project/'package/mortis_ziranma_pe_gen2_std.schema.yaml') if d=='PE' else next((project/'package').glob('*_std.schema.yaml'));meta=yaml.safe_load(schema.read_bytes())['schema'];entry=meta['schema_id'];entries.append(entry)
     with ZipFile(project/(title+'-PE-'+meta['version']+'.zip')) as z:
         assert z.testzip() is None and z.read(schema.name)==schema.read_bytes()
         for item in z.namelist():

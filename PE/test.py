@@ -3,7 +3,7 @@ from zipfile import ZipFile
 import os,ctypes as c,sys,tempfile,re
 import yaml
 here=Path(__file__).resolve().parent
-name='mortis_ziranma_huishou_pe'
+name='mortis_ziranma_pe_gen2'
 standard=name+'_std'
 temp=tempfile.TemporaryDirectory(prefix='mortis_pe_');test=Path(temp.name)
 apk=Path(sys.argv[1]) if len(sys.argv)>1 else Path.home()/'Downloads'/'CyIME-1.16.14-coexist-arm64-v8a.apk.1'
@@ -22,7 +22,7 @@ with ZipFile(here/f'墨然码-PE-{version}.zip') as z:
     meta=yaml.safe_load(z.read(f'{standard}.schema.yaml'))
     assert meta['schema']['input_scheme']=='external' and meta['menu']=={'page_size':5}
     assert meta['engine']['processors'][0].startswith('lua_processor')
-    assert 'mortis_pe_docs/墨然配置.html' in z.namelist()
+    assert 'mortis_ziranma_pe_gen2_docs/墨然配置.html' in z.namelist()
     assert meta['schema']['schema_id']==standard and meta['translator']['prism']==standard
     assert meta['engine']['processors'][0]=='lua_processor@*'+standard+'*P'
     assert meta['engine']['translators'][0]=='lua_translator@*'+standard+'*T'
@@ -586,7 +586,7 @@ def verify(entry):
     assert key('jsj!iri1')[0]=='计算机'
     assert key('rfgsving@7'+'1.1')[0]=='人工智能'
     key('`');option('manual',True);assert key('hxlyn')[0]=='';option('manual',False)
-    if name.endswith('_pe'):
+    if name.endswith(('_pe', '_pe_gen2')):
         page=key('jsj')[2]
         for _ in range(12):
             if '减速机' in page:break
@@ -600,7 +600,7 @@ try:
         sys.exit(0)
     for entry in entries:verify(entry)
     if not (os.getenv('NAV_TEST') or undo_mode or follow or os.getenv('RULE_TEST') or os.getenv('CUSTOM_TEST') or os.getenv('HOST_TEST')):
-        if not name.endswith('_pe'):
+        if not name.endswith(('_pe', '_pe_gen2')):
             switch_layout(False);check_shared_mode()
         assert not list(test.glob(name+'.count-*.txt'))
         option('private',False);option('normal',False)
@@ -615,7 +615,7 @@ try:
         pe_integration(entries[0]);stream_regression();upgrade_regression()
 finally:
     r.RimeDestroySession(sid);r.RimeFinalize()
-    if name.endswith('_pe'):os.chdir(here);temp.cleanup()
+    if name.endswith(('_pe', '_pe_gen2')):os.chdir(here);temp.cleanup()
     else:
         os.chdir(base)
         if len(sys.argv)==1 and test.resolve().parent==Path(tempfile.gettempdir()).resolve() and test.name.startswith('mortis_ziranma_huishou_'):shutil.rmtree(test)

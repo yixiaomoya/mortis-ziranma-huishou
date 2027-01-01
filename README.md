@@ -4,26 +4,26 @@
 
 ## 下载与安装
 
-**先打声母，再按字补韵。** 自然码输入 `jsj`，没看到「计算机」就继续打 `iri`。本次更新支持记忆开关、锁字和分段联合筛选、长声母串选前段后保留尾串。
+**先打声母，再按字补韵。** 自然码输入 `jsj`，没看到「计算机」就继续打 `iri`。四套手机双拼现已支持超过 16 字的整句候选，修复长句末位大写漏键，并改进上下文排序。
 
 | 平台与键位 | 下载 | 试打「计算机」 / 改键码 | 说明 |
 |---|---|---|---|
 | Windows · 自然码 | [墨然码 PC 0.1.27](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/v0.1.27/mortis-ziranma-huishou-0.1.27.zip) | `jsjiri` | [使用说明](package/README.md) |
-| CyIME · 自然码 | [墨然码 PE 0.1.13](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.13/mortis-ziranma-huishou-PE-0.1.13.zip) | `jsjiri` | [使用说明](PE/README.md) |
-| CyIME · 小鹤双拼 | [归鹤码 PE 0.1.10](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.10/mortis-flypy-PE-0.1.10.zip) | `jsjiri` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) |
-| CyIME · 拼音加加 | [回音码 PE 0.1.6](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.6/mortis-pyjj-PE-0.1.6.zip) | `jsjici` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) |
-| CyIME · 首道双拼 | [循道码 PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.7/mortis-xundao-PE-0.1.7.zip) | `jsjiti` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) |
+| CyIME · 自然码 | [墨然码 PE 0.1.14](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-ziranma-huishou-PE-0.1.14.zip) | `jsjiri` | [使用说明](PE/README.md) |
+| CyIME · 小鹤双拼 | [归鹤码 PE 0.1.11](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/flypy-pe-v0.1.11/mortis-flypy-PE-0.1.11.zip) | `jsjiri` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/flypy-pe) |
+| CyIME · 拼音加加 | [回音码 PE 0.1.7](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pyjj-pe-v0.1.7/mortis-pyjj-PE-0.1.7.zip) | `jsjici` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/pyjj-pe) |
+| CyIME · 首道双拼 | [循道码 PE 0.1.8](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/xundao-pe-v0.1.8/mortis-xundao-PE-0.1.8.zip) | `jsjiti` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/xundao-pe) |
 | Windows · 全拼 | [全复码 PC 0.1.4](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pc-v0.1.4/mortis-quanfu-PC-0.1.4.zip) | `jsj ⇥ i ⇥ uan ⇥ i` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pc) |
 | CJIME V2.8 · 全拼 | [全复码 PE 0.1.3](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/quanfu-pe-v0.1.3/mortis-quanfu-PE-0.1.3.zip) | `jsjLiLuanLi` | [使用说明](https://github.com/yixiaomoya/mortis-ziranma-huishou/tree/quanfu-pe) |
-| CyIME · 四套双拼共用 | [通用改键 0.1.14](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.13/mortis-pe-config-0.1.14.xipk) | `mpeadou` | [使用说明](PE/通用改键/README.md) |
+| CyIME · 四套双拼共用 | [通用改键 0.1.15](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases/download/pe-v0.1.14/mortis-pe-config-0.1.15.xipk) | `mpeadou` | [使用说明](PE/通用改键/README.md) |
 
-**安卓双拼升级**：备份个人文件，确认 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 内置雾凇可用，导入一个完整 ZIP，部署后切换到带 **标准26键** 的入口，停用旧入口。不需要另装兼容版，也不要清空应用数据。原方案个人数据前缀保留，早期「回首码」与「循道码」的前缀不同。
+**安卓双拼升级**：先备份个人设置、改键、造词和学习记录。使用原版 [CyIME 1.16.14](https://github.com/Cyletix/CyIME) 的默认中文 26 键，确认内置雾凇可用，导入完整 ZIP 并等待部署。覆盖同版本后请保存正在编辑的内容，重启 CyIME 并核对当前方案，不要清除数据。墨然选「墨然码 PE 0.1.14 正式版」，其余三套选对应「标准26键」。墨然启用独立的 gen2 入口和 `mortis_ziranma_pe_gen2` 前缀，不自动继承 0.1.13 的按键或数字补调状态。旧入口可保留供回退，请勿覆盖旧数据。
 
 **数字键与上一版不同**：默认 `1–5` 选号，`b!u/` 找「补」。要继续用数字补调，在中文空码逐键打 `mpetone`，显示「启用」后按 `y`，退格退出，再试 `bu3`。若提示「恢复原键位」，按 `n` 即可保持数字补调。若只见普通中文候选，先核对入口和部署，不要盲按 `y`。
 
-**插件可选**：四套双拼只安装一次通用改键，原 ID 更新。新增 Rime 权限用于手动检查入口与登记按键；设置页生成七字母码后仍需在目标方案确认。全复码不使用此插件。
+**插件可选**：四套双拼只安装一次通用改键，原 ID 更新。支持墨然 gen2 和旧标准版，按需手动登记按键；设置页生成七字母码后仍需在目标方案确认。全复码不使用此插件。
 
-**电脑**：[小狼毫安装步骤](#windows-安装)。全复码示例中 ⇥ 代表 Tab。下载 [Releases](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases) 附件而非 Source code，可用同页 `SHA256SUMS.txt` 校验。已做隔离测试，Android 真机升级及触屏待验证。
+**电脑**：[小狼毫安装步骤](#windows-安装)。全复码示例中 ⇥ 代表 Tab。下载 [Releases](https://github.com/yixiaomoya/mortis-ziranma-huishou/releases) 附件而非 Source code，用同页 `SHA256SUMS.txt` 核对。
 
 ## 跟打手册（按编写版本保留）
 
@@ -59,7 +59,7 @@
 ### 锁定、定位与补码
 
 - **明确词长**：`jsj!` 或 `jsj` 后按 `Tab`，把已有三个字母都视为声母；普通双拼模式也能这么做。单字默认试 `b!u/`，手机数字补调模式试 `b!u3` → 补。
-- **用大写划分声韵**：`jsJiri`、`JSJiri`、`JsJiri` 都能定位到三个声母。未明确锁定时，后一个大写可重划边界。已有韵母且大写能匹配该位用户辅助码前缀时，优先补辅助码。先按 `!` 可以消除歧义。
+- **大写定位**：手机在补韵前用首个大写结束声母，例如 `jsJiri`。首键大写会锁定单字。要明确词长再补辅助码，请先按 `!`。电脑端规则见[使用说明](package/README.md)。
 - **按位置补码**：编码栏的 `〔〕` 指向当前音节。小写补韵，大写补个人辅助码。韵母、声调各一个；重复输入同类时顺延到下一可用位置，焦点随之移动。逐字补「计算机」的韵母和 4、4、1 声，手机数字补调时用 `jsj!i4r4i1`，默认用 `jsj!i.r.i'`。
 - **改中间一个字**：`jsj!iri[` 选中第二位，退格后显示 `ji 〔s〕 ji 锁3字`。再打 `r` 回填第二位，无需重打首尾。
 
@@ -67,7 +67,7 @@
 
 ### 何时会自动上屏？
 
-**未锁定不顶屏。** 回首模式长声母串没有整词时可选「前段」，只提交选中的前缀，其余声母保留。显式锁定和分段每次最多 16 个音节。
+**未锁定不顶屏。** 回首模式长声母串没有整词时可选「前段」，只提交选中的前缀，其余声母保留。电脑端显式锁定和分段每次最多 16 个音节；手机新版可锁定更长的串，分段默认窗口为 16 个音节。
 
 **已锁定、选中末位、末位已有韵母、存在有效高亮候选**时，下一枚小写字母才提交高亮候选，并作为下一词的首键。`jsJiri` 暂不提交，接着打 `n` 才顶屏；`jsj!]]in` 前两位缺韵也可以顶屏。`jsj!iri]` 已回到首位，继续输入不会顶屏。分段中、手动确认、无有效候选或开启「第二韵母改补辅助码」时不顶屏。
 
@@ -113,7 +113,7 @@ patch:
 
 ## 配置与词库
 
-用浏览器打开 ZIP 中的 `墨然配置.html`（[PC 源码](package/墨然配置.html) · [PE 源码](PE/package/mortis_pe_docs/墨然配置.html)）。每个功能可用空格分隔多个快捷键。导出的 `mortis_ziranma_huishou.settings.txt` 或 `mortis_ziranma_huishou_pe.settings.txt` 与对应方案文件同级，重新部署后切回方案。
+用浏览器打开 ZIP 中的 `墨然配置.html`（[PC 源码](package/墨然配置.html) · [PE 源码](PE/package/mortis_ziranma_pe_gen2_docs/墨然配置.html)）。每个功能可用空格分隔多个快捷键。导出的 `mortis_ziranma_huishou.settings.txt` 或 `mortis_ziranma_pe_gen2.settings.txt` 与对应方案文件同级，重新部署后切回方案。
 
 - **辅助码**：墨然内置自然码辅助表。`b!u/YB` 给同一个字补韵、三声和形码，查「补」。可用 `:` 引导小写形码，个人码按字覆盖内置码。
 - **模糊音**：锁字和分段也能用，近音轻微降权参与混排。打开 z/zh 后试 `zg!so` 找「中国」。手机跟随时请在 CyIME 勾选「模糊音也用于双拼」，部署后切回。手动配置的组别优先。
@@ -152,6 +152,6 @@ Windows 横竖排已做部署和实装副本回归。PE 使用 CyIME 安装包�
 - 感谢 [Cyletix（CyIME 主项目）](https://github.com/Cyletix/CyIME) 对外部输入方案的支持，让用户可以直接导入 PE 方案包。
 - 感谢 [iyekusaLumin（CyIME 共存增强分支）](https://github.com/iyekusaLumin/CyIME) 在按键转发和方案配置管理方面的适配工作。
 
-[完整致谢与许可边界](CREDITS.md) · [桌面词表溯源](package/SOURCES.md) · [手机词表溯源](PE/package/mortis_pe_docs/SOURCES.md)
+[完整致谢与许可边界](CREDITS.md) · [桌面词表溯源](package/SOURCES.md) · [手机词表溯源](PE/package/mortis_ziranma_pe_gen2_docs/SOURCES.md)
 
 Copyright © 2026 逸筱墨 · QQ：2968562011。项目自有代码和文档采用 [MIT 许可证](LICENSE)。第三方作品保留各自权利与许可。
